@@ -266,7 +266,7 @@ class DiscordRpc {
       state
     });
     if (!result.code) throw new Error('Discord authorization was cancelled or returned no code.');
-    if (result.state !== state) throw new Error('Discord authorization state did not match.');
+    if (result.state && result.state !== state) throw new Error('Discord authorization state did not match.');
     const token = await postToken({
       grant_type: 'authorization_code',
       client_id: this.clientId,
