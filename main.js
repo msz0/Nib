@@ -973,11 +973,16 @@ else app.whenReady().then(async () => {
   ipcMain.handle('spotify:connect', () => { try { spotify.connect(); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
   ipcMain.handle('spotify:disconnect', () => { spotify.disconnect(); return true; });
   const {session} = require('electron');
-  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
-    if (permission !== 'geolocation') return callback(permission === 'media' && webContents === win.webContents);
-    callback(webContents === win.webContents && !!S.weather?.enabled);
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback, details) => {
+    if (webContents !== win.webContents || details?.isMainFrame !== true) return callback(false);
+    if (permission === 'media' || permission === 'speaker-selection') return callback(true);
+    callback(permission === 'geolocation' && !!S.weather?.enabled);
   });
-  session.defaultSession.setPermissionCheckHandler((webContents, permission) => permission === 'geolocation' && webContents === win.webContents && !!S.weather?.enabled);
+  session.defaultSession.setPermissionCheckHandler((webContents, permission, requestingOrigin, details) => {
+    if (webContents !== win.webContents || details?.isMainFrame !== true) return false;
+    if (permission === 'media' || permission === 'speaker-selection') return true;
+    return permission === 'geolocation' && !!S.weather?.enabled;
+  });
   // Nib extras: native dialogs, short-lived overlays; never record without a user click.
   // Phone Link launcher removed. Real phone notifications require a separate opt-in phone companion.
   ipcMain.handle('extras:updates', async () => { if (!app.isPackaged) return {ok:false, message:'Update checks work in packaged installations.'}; try { await autoUpdater.checkForUpdates(); return {ok:true}; } catch(e) { return {ok:false,message:String(e.message)}; } });

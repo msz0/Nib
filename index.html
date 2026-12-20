@@ -260,10 +260,10 @@ svg{overflow:visible}.eye{fill:var(--c)}.hp,.xx{display:none;fill:none;stroke:va
   border:1px solid color-mix(in srgb,var(--notch-fg) 10%, transparent);
 }
 [data-theme="custom"] #full .tile {
-  background:color-mix(in srgb,var(--notch-fg) 8%,var(--notch-color) 92%);
+  background:color-mix(in srgb, var(--notch-fg) 8%, var(--notch-color) 92%);
   border:1px solid color-mix(in srgb,var(--notch-fg) 9%,transparent);
 }
-[data-theme="custom"] #full .tile:hover {background:color-mix(in srgb,var(--notch-fg) 16%,var(--notch-color) 84%)}
+[data-theme="custom"] #full .tile:hover {background:color-mix(in srgb, var(--notch-fg) 16%, var(--notch-color) 84%)}
 [data-theme="custom"] #full .nv.on {background:color-mix(in srgb,var(--notch-fg) 16%,transparent);color:var(--notch-fg)}
 [data-theme="custom"] #full .tl .pb {background:var(--notch-fg);color:var(--notch-color)}
 
@@ -547,7 +547,8 @@ let voiceRecorder = null, voiceParts = [], voiceStream = null;
 let memoAudio = null, memoPlaying = '', currentOutput = 'default';
 function stopMemoAudio(){ if(memoAudio){memoAudio.pause();memoAudio.removeAttribute('src');memoAudio.load();memoAudio=null;} memoPlaying=''; }
 function voiceMsg(message){const el=$('#voiceStatus');if(el)el.textContent=message;}
-async function fillVoiceDevices(){const mic=$('#vmInput'),speaker=$('#vmOutput');if(!mic||!speaker)return;
+async function fillVoiceDevices(){const mic=$('#vmInput'),speaker=$('#vmOutput');if(!mic||!speaker)return false;
+  if(!navigator.mediaDevices?.enumerateDevices){voiceMsg('Audio device listing is not available in this Electron session.');return false;}
   const oldMic=mic.value||localStorage.getItem('nib:mic')||'default';
   const oldOut=speaker.value||localStorage.getItem('nib:output')||'default';
   try{const devices=await navigator.mediaDevices.enumerateDevices();
@@ -556,7 +557,8 @@ async function fillVoiceDevices(){const mic=$('#vmInput'),speaker=$('#vmOutput')
       el.value=[...el.options].some(o=>o.value===selected)?selected:'default';};
     build(mic,devices.filter(d=>d.kind==='audioinput'),'Default microphone',oldMic);
     build(speaker,devices.filter(d=>d.kind==='audiooutput'),'System default speakers',oldOut);
-  }catch(e){voiceMsg('Could not list audio devices: '+e.message);}
+    return true;
+  }catch(e){voiceMsg('Could not list audio devices: '+e.message);return false;}
 }
 
 let needKey = false, busy = false, lastIdx = -2, wander = { x: 0, y: 0, t: 0 };
@@ -937,8 +939,8 @@ const TPL = {
   voice: () => `<div class="muted" id="voiceStatus">Recordings are stored privately in Nib.</div>
   <label class="vm-select">Microphone <select id="vmInput" data-a="voiceDevice"></select></label>
   <label class="vm-select">Speaker output <select id="vmOutput" data-a="voiceDevice"></select></label>
-  <div class="row"><button class="s pri" data-a="voiceStart">● Record</button><button class="s" data-a="voiceStop">Stop & save</button><button class="s" data-a="voiceRefresh">Refresh devices</button></div>
-  <div class="vm-hint">Select a memo to play it in Nib or export it as an audio file.</div><div id="memos" class="memo-list"></div>`,
+  <div class="row"><button class="s pri" data-a="voiceStart">● Record</button><button class="s" data-a="voiceStop">Stop & save</button><button class="s" data-a="voiceRefresh">Allow mic & refresh</button><button class="s" data-a="voiceSelectOutput">Choose speaker</button></div>
+  <div class="vm-hint">Allow mic access to list microphones. Choose speaker opens the system output picker. Select a memo to play or export it.</div><div id="memos" class="memo-list"></div>`,
   calendar: () => `<div id="cal"></div>`,
   files: () => `<div class="zones"><div class="zone" data-zone="type"><b>Sort by type</b><div class="muted">Images, Documents...</div></div>${(S.zones || []).slice(0, 5).map((z, i) => `<div class="zone" data-zone="${i}"><b>${esc(z.name)}</b><div class="muted">drop here</div></div>`).join('')}</div><div class="row" style="margin-top:10px"><button class="s" data-a="tidy">Tidy Downloads</button><button class="s" data-a="undo">Undo last</button><button class="s" data-a="settings">Zones...</button></div><div id="fm" class="muted" style="margin-top:8px">Drag files onto a zone.</div>`,
   apps: () => { const l = appList(); return l.length ? `<div class="grid">${l.map(a => `<button class="tile" data-a="launch" data-t="${esc(a.target)}">${tileIcon(a)}<span>${esc(a.name)}</span></button>`).join('')}</div>` : '<div class="muted">Pick apps in Settings.</div>'; },
@@ -1214,9 +1216,32 @@ const ACT = {
   clipRemove: async () => {const ids=[...pin.querySelectorAll('.clip-select:checked')].map(x=>+x.dataset.i); clips=await nib.clipRemove(ids); paintPin();},
   clipExport: async () => {const ids=[...pin.querySelectorAll('.clip-select:checked')].map(x=>+x.dataset.i); await nib.clipExport(ids);},
   screenTool: async d => {if(d.k==='ocr'&&!(await nib.supportFeatureEnabled('screen.ocr'))){alert('Text OCR is temporarily disabled by Nib support.');return;}const r=await nib.extrasOverlay(d.k);if(r&&r.ok===false)alert(r.error);},
-  voiceRefresh: async () => {await fillVoiceDevices(); voiceMsg('Audio device list updated.');},
+  voiceRefresh: async () => {
+    if(!navigator.mediaDevices?.getUserMedia){voiceMsg('Microphone access is not available in this Electron session.');return;}
+    let stream;
+    try{stream=await navigator.mediaDevices.getUserMedia({audio:true});}
+    catch(e){voiceMsg('Could not access microphones: '+e.message);return;}
+    finally{stream?.getTracks().forEach(track=>track.stop());}
+    if(await fillVoiceDevices())voiceMsg('Audio device list updated.');
+  },
+  voiceSelectOutput: async () => {
+    const selectOutput=navigator.mediaDevices?.selectAudioOutput;
+    if(typeof selectOutput!=='function'){voiceMsg('Choosing a speaker is not supported in this Electron session.');return;}
+    try{
+      const device=await selectOutput.call(navigator.mediaDevices);
+      if(!device.deviceId)throw new Error('No speaker was selected.');
+      localStorage.setItem('nib:output',device.deviceId);
+      await fillVoiceDevices();
+      const output=$('#vmOutput');
+      if(output&&!Array.from(output.options).some(option=>option.value===device.deviceId)){
+        const option=document.createElement('option');option.value=device.deviceId;option.textContent=device.label||'Selected speaker';output.append(option);
+      }
+      if(output)output.value=device.deviceId;
+      voiceMsg('Memo playback will use '+(device.label||'the selected speaker')+'.');
+    }catch(e){voiceMsg('Could not select a speaker: '+e.message);}
+  },
   voiceStart: async () => {if(!(await nib.supportFeatureEnabled('voice.memo'))){voiceMsg('Voice memo recording is temporarily disabled by Nib support.');return;}if(!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder==='undefined'){voiceMsg('Microphone recording is not available in this Electron session.');return;} if(voiceRecorder && voiceRecorder.state!=='inactive') {voiceMsg('A recording is already in progress.');return;}
-    try{ const input=$('#vmInput')?.value||'default';localStorage.setItem('nib:mic',input);const micSettings={echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1};if(input!=='default')micSettings.deviceId={ideal:input};const constraints={audio:micSettings};
+    try{ const input=$('#vmInput')?.value||'default';localStorage.setItem('nib:mic',input);const micSettings={echoCancellation:true,noiseSuppression:true,autoGainControl:true,channelCount:1};if(input!=='default')micSettings.deviceId={exact:input};const constraints={audio:micSettings};
       voiceStream=await navigator.mediaDevices.getUserMedia(constraints);voiceParts=[];
       voiceRecorder=new MediaRecorder(voiceStream,MediaRecorder.isTypeSupported('audio/webm;codecs=opus')?{mimeType:'audio/webm;codecs=opus'}:{});
       voiceRecorder.ondataavailable=e=>{if(e.data.size)voiceParts.push(e.data)};
@@ -1232,11 +1257,27 @@ const ACT = {
     r.stop();},
   memoPlay: async d => {const m=(window.nibMemoList||[])[+d.i];if(!m)return;
     try{if(memoPlaying===m.name){stopMemoAudio();voiceMsg('Playback stopped.');await loadMemos();return;}
+      let selected=$('#vmOutput')?.value;
+      if(!selected||selected==='default')selected=localStorage.getItem('nib:output')||'default';
+      if(selected!=='default'){
+        const selectOutput=navigator.mediaDevices?.selectAudioOutput;
+        if(typeof selectOutput!=='function')throw new Error('Choosing a speaker is not supported in this Electron session.');
+        const device=await selectOutput.call(navigator.mediaDevices,{deviceId:selected});
+        selected=device.deviceId;
+        localStorage.setItem('nib:output',selected);
+        const output=$('#vmOutput');
+        if(output&&!Array.from(output.options).some(option=>option.value===selected)){
+          const option=document.createElement('option');option.value=selected;option.textContent=device.label||'Selected speaker';output.append(option);
+        }
+        if(output)output.value=selected;
+      }
       stopMemoAudio(); const data=await nib.extrasReadAudio(m.name);
       if(!data||!data.startsWith('data:audio/'))throw Error('Recording data is missing or invalid.');
       const audio=new Audio();memoAudio=audio;memoPlaying=m.name;audio.preload='auto';audio.src=data;
-      const selected=$('#vmOutput')?.value||localStorage.getItem('nib:output')||'default';
-      if(selected!=='default'&&typeof audio.setSinkId==='function'){try{await audio.setSinkId(selected);}catch(e){voiceMsg('Selected output unavailable; playing via system default.');}}
+      if(selected!=='default'){
+        if(typeof audio.setSinkId!=='function')throw new Error('Selecting a speaker is not supported in this Electron session.');
+        await audio.setSinkId(selected);
+      }
       audio.onended=()=>{stopMemoAudio();voiceMsg('Playback finished.');loadMemos();};
       audio.onerror=()=>{voiceMsg('Playback failed: Unsupported recording format or damaged file.');stopMemoAudio();loadMemos();};
       await audio.play();voiceMsg('Playing memo inside Nib...');await loadMemos();
@@ -1272,8 +1313,8 @@ async function refreshMediaVolume() {
 }
 let pollBusy = false; const pollNP2 = async () => { pollBusy = true; np = await nib.np(); npAt = performance.now(); applyMediaBrandColor(); if (np?.artUrl) loadArt(np.artUrl); else { art = ''; artUrl = ''; clearMediaArtwork(); applyMediaBrandColor(); } refreshMediaPlayers(); paintNP(); paintMus(); refreshMediaVolume(); layout(); pollBusy = false; };
 document.addEventListener('change', e => {
-  if(e.target.id==='vmInput')localStorage.setItem('nib:mic',e.target.value);
-  if(e.target.id==='vmOutput')localStorage.setItem('nib:output',e.target.value);
+  if(e.target.id==='vmInput'){localStorage.setItem('nib:mic',e.target.value);voiceMsg('New recordings will use '+e.target.selectedOptions[0]?.text+'.');}
+  if(e.target.id==='vmOutput'){localStorage.setItem('nib:output',e.target.value);voiceMsg('Memo playback will use '+e.target.selectedOptions[0]?.text+'.');}
   if(e.target.id==='mediaPlayer' && e.target.value && !e.target.value.startsWith('Detecting')) {
     selectedMediaId = e.target.value; nib.mediaSelect(selectedMediaId); pollNP2();
   }
@@ -1516,7 +1557,7 @@ function apply(s) {
   root.style.setProperty('--notch-tint-rgb',tint.join(' '));
   root.style.setProperty('--notch-fg',notchLight?'#152033':'#ffffff');
   root.style.setProperty('--notch-dim',notchLight?'rgba(21,32,51,.7)':'rgba(255,255,255,.7)');
-  root.style.setProperty('--app',/^#[0-9a-f]{6}$/i.test(S.themeColor||'')?S.themeColor:(S.theme==='light'?'#5f738e':'#8b93a7'));
+  root.style.setProperty('--app',S.theme==='light'?'#5f738e':'#8b93a7');
   const accessory=['none','headphones','glasses','bow','crown'].includes(S.catAccessory)?S.catAccessory:'none';
   $('#nib').dataset.accessory=accessory;
   $('#nib').classList.toggle('cat-grumpy',S.catPersonality==='grumpy');

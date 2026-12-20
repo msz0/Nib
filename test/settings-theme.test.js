@@ -31,3 +31,19 @@ test('dashboard appearance remains separate from the island theme', () => {
   assert.match(island, /root\.dataset\.theme = S\.theme \|\| 'dark'/);
   assert.match(settings, /never changes your island/);
 });
+
+test('custom accent applies to the Settings dashboard only', () => {
+  const appearancePage = settings.slice(settings.indexOf('appearance() {'), settings.indexOf('dashboard() {'));
+  const islandPage = settings.slice(settings.indexOf('island() {'), settings.indexOf('weather() {'));
+  assert.match(appearancePage, /Custom accent color/);
+  assert.match(appearancePage, /Settings dashboard only/);
+  assert.doesNotMatch(islandPage, /themeColorEditor|Custom accent color/);
+  assert.doesNotMatch(settings, /item\.themeColor|themeColor:S\.themeColor/);
+  assert.match(settings, /const hasCustomAccent = \/\^#\[0-9a-f\]\{6\}\$\/i\.test\(S\.themeColor \|\| ''\)/);
+  assert.match(settings, /style\.setProperty\('--ac', accent\)/);
+  assert.match(css, /\.seg button\.on,\.btn\.on\{border-color:var\(--ac\);background:var\(--ac\);color:var\(--ac-ink\)\}/);
+  assert.match(css, /\.rg input\{flex:1;accent-color:var\(--ac\)\}/);
+  assert.doesNotMatch(island, /theme-accent|S\.themeColor/);
+  assert.match(island, /root\.style\.setProperty\('--app',S\.theme==='light'\?/);
+  assert.match(island, /isl\.style\.setProperty\('--app', appColor\(tab\)\)/);
+});

@@ -93,7 +93,14 @@ function applyDashboardTheme() {
   const theme = ['dark', 'light', 'night'].includes(S.dashboardTheme) ? S.dashboardTheme : 'dark';
   document.documentElement.dataset.theme = theme;
   const fallback = theme === 'light' ? '#c5d6eb' : theme === 'night' ? '#9eb6d5' : '#f2f2f2';
-  document.documentElement.style.setProperty('--ac', fallback);
+  const hasCustomAccent = /^#[0-9a-f]{6}$/i.test(S.themeColor || '');
+  const accent = hasCustomAccent ? S.themeColor : fallback;
+  const rgb = [1, 3, 5].map(i => parseInt(accent.slice(i, i + 2), 16) / 255).map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+  const luminance = .2126 * rgb[0] + .7152 * rgb[1] + .0722 * rgb[2];
+  document.documentElement.style.setProperty('--ac', accent);
+  document.documentElement.style.setProperty('--ac-ink', luminance > .179 ? '#10130a' : '#fff');
+  const picker = $('.dashboard-accent-picker');
+  if (picker && !hasCustomAccent) picker.value = fallback;
 }
 function show() { if (appleCalendarUnsubscribe) { appleCalendarUnsubscribe(); appleCalendarUnsubscribe = null; } applyDashboardTheme(); nav(); const m = $('#main'); m.innerHTML = ''; PG[page]().forEach(n => m.appendChild(n)); m.scrollTop = pageScroll[page] || 0; if (page === 'dashboard') updateMarketPriceLabels(); }
 function updateMarketPriceLabels() {
@@ -129,10 +136,11 @@ function updateMarketPriceLabels() {
 }
 
 function themeColorEditor(){
- const box=mk('div','seg');const inp=mk('input');inp.type='color';inp.value=/^#[0-9a-f]{6}$/i.test(S.themeColor||'')?S.themeColor:'#8b93a7';inp.title='Custom theme accent';
- const label=mk('input');label.type='text';label.style.minWidth='115px';label.style.width='115px';label.value=S.themeColor||'';label.placeholder='#8B93A7';
- const reset=mk('button','btn','Use default');const apply=v=>{if(!/^#[0-9a-f]{6}$/i.test(v))return;S.themeColor=v.toUpperCase();inp.value=S.themeColor;label.value=S.themeColor;queue();};
- inp.oninput=()=>apply(inp.value);label.onchange=()=>apply(label.value.trim());reset.onclick=()=>{S.themeColor='';label.value='';queue();};box.append(inp,label,reset);return box;
+ const fallback=S.dashboardTheme==='light'?'#c5d6eb':S.dashboardTheme==='night'?'#9eb6d5':'#f2f2f2';
+ const box=mk('div','seg');const inp=mk('input');inp.type='color';inp.className='dashboard-accent-picker';inp.value=/^#[0-9a-f]{6}$/i.test(S.themeColor||'')?S.themeColor:fallback;inp.title='Custom dashboard accent';
+ const label=mk('input');label.type='text';label.style.minWidth='115px';label.style.width='115px';label.value=S.themeColor||'';label.placeholder=fallback.toUpperCase();
+ const reset=mk('button','btn','Use default');const apply=v=>{if(!/^#[0-9a-f]{6}$/i.test(v))return;S.themeColor=v.toUpperCase();inp.value=S.themeColor;label.value=S.themeColor;applyDashboardTheme();queue();};
+ inp.oninput=()=>apply(inp.value);label.onchange=()=>apply(label.value.trim());reset.onclick=()=>{S.themeColor='';label.value='';applyDashboardTheme();queue();};box.append(inp,label,reset);return box;
 }
 function notchColorEditor(){
  const wrap=mk('div','seg');
@@ -161,11 +169,11 @@ function combinedThemeEditor(){
 function customProfilesEditor(){
  const box=mk('div');const list=mk('div');const name=mk('input');name.type='text';name.maxLength=48;name.placeholder='My profile name';name.style.minWidth='180px';const save=mk('button','btn','Save current');
  const redraw=()=>{list.innerHTML='';for(const item of S.customProfiles||[]){const line=mk('div','arow');const title=mk('span','nm',esc(item.name));const load=mk('button','btn','Load');const rename=mk('button','btn','Rename');const del=mk('button','btn','Delete');
- load.onclick=()=>{S.widgets=[...(item.widgets||[])];S.widgetOrder=[...(item.widgetOrder||[])];S.island={...S.island,...(item.island||{}),pos:S.island.pos};S.theme=item.theme||S.theme;S.themeColor=item.themeColor||'';S.notchColor=item.notchColor||'#7948C8';S.profile='custom';queue();show();};
+ load.onclick=()=>{S.widgets=[...(item.widgets||[])];S.widgetOrder=[...(item.widgetOrder||[])];S.island={...S.island,...(item.island||{}),pos:S.island.pos};S.theme=item.theme||S.theme;S.notchColor=item.notchColor||'#7948C8';S.profile='custom';queue();show();};
  rename.onclick=()=>{const v=prompt('Rename profile',item.name);if(v&&v.trim()){item.name=v.trim().slice(0,48);queue();redraw();}};
  del.onclick=()=>{if(confirm('Delete profile '+item.name+'?')){S.customProfiles=S.customProfiles.filter(x=>x.id!==item.id);queue();redraw();}};
  line.append(title,load,rename,del);list.append(line);}};
- save.onclick=()=>{const v=name.value.trim();if(!v)return;S.customProfiles=S.customProfiles||[];if(S.customProfiles.length>=30){alert('Maximum 30 profiles');return;}S.customProfiles.push({id:'p'+Date.now(),name:v,widgets:[...(S.widgets||[])],widgetOrder:[...(S.widgetOrder||[])],island:{...S.island,pos:null},theme:S.theme,themeColor:S.themeColor||'',notchColor:S.notchColor||'#7948C8'});name.value='';queue();redraw();};
+ save.onclick=()=>{const v=name.value.trim();if(!v)return;S.customProfiles=S.customProfiles||[];if(S.customProfiles.length>=30){alert('Maximum 30 profiles');return;}S.customProfiles.push({id:'p'+Date.now(),name:v,widgets:[...(S.widgets||[])],widgetOrder:[...(S.widgetOrder||[])],island:{...S.island,pos:null},theme:S.theme,notchColor:S.notchColor||'#7948C8'});name.value='';queue();redraw();};
  box.append(list,name,save);redraw();return box;
 }
 const SLOTS = [['nothing', 'Nothing'], ['time', 'Time'], ['dayProgress', 'Day progress'], ['battery', 'Battery'], ['cpu', 'CPU'], ['ram', 'RAM'], ['event', 'Next event'], ['gpuTemp','GPU temp'], ['weather','Weather']];
@@ -417,7 +425,8 @@ const PG = {
   appearance() {
     const buttons = seg([['dark', 'Dark'], ['light', 'Light'], ['night', 'Night']], () => S.dashboardTheme || 'dark', value => { S.dashboardTheme = value; }, applyDashboardTheme);
     return [...head('Appearance', 'Choose a comfortable look for your Nib dashboard.'),
-      card([row('Dashboard mode', 'Independent from your Nib Island theme and background.', buttons)]),
+      card([row('Dashboard mode', 'Independent from your Nib Island theme and background.', buttons),
+        row('Custom accent color', 'Color for buttons, sliders and highlights in the Settings dashboard only.', themeColorEditor())]),
       mk('p', 'hint', 'Light mode brightens the Settings dashboard. Night mode uses deeper, softer colors. This choice never changes your island.')
     ];
   },
@@ -778,8 +787,6 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
   island() {
     const I = S.island;
     return [...head('Island', 'How it looks and what it shows'),
-      mk('h3', '', 'Look'),
-      card([row('Custom accent color','Choose a HEX color for buttons and highlights (separate from the notch).',themeColorEditor())]),
       mk('h3', '', 'Custom profiles'),
       card([row('Save and manage profiles','Save your current widgets, theme and island settings. Load, rename or delete them later.',customProfilesEditor())]),
       card([combinedThemeEditor(),row('Profile','Optimized widget presets for different activities',seg([['normal','Normal'],['gamer','Gamer'],['working','Working'],['streamer','Streamer']],()=>S.profile||'normal',v=>{S.profile=v; const p={gamer:['music','discord','sys','focus','apps'],working:['focus','notes','calendar','files','clip','apps'],streamer:['music','discord','sys','voice','apps']};if(p[v]){S.widgets=[...new Set([...p[v],...S.widgets.filter(id=>!p[v].includes(id))])];S.widgetOrder=[...p[v],...C.widgets.map(w=>w.id).filter(id=>!p[v].includes(id))];} })),row('Friendly greetings','Greet you based on time of day',tog(()=>S.greetings!==false,v=>S.greetings=v))]),
@@ -869,6 +876,7 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
 nib.onSettings(settings => {
   if (!S) return;
   S = { ...S, ...settings, marketDashboard: settings.marketDashboard || S.marketDashboard };
+  applyDashboardTheme();
   if (page === 'dashboard' && !hasLiveMarketPlugin()) page = 'plugins';
   if (page === 'dashboard') { pageScroll[page] = $('#main').scrollTop; show(); }
   else nav();
