@@ -1,0 +1,80 @@
+'use strict';
+const test = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
+const html = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+const settings = fs.readFileSync(path.join(__dirname, '..', 'settings.js'), 'utf8');
+const settingsHtml = fs.readFileSync(path.join(__dirname, '..', 'settings.html'), 'utf8');
+const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+const icons = require('../icons');
+
+test('all season choices visibly style the island even without a weather scene', () => {
+  for (const season of ['spring', 'summer', 'autumn', 'winter']) {
+    assert.match(html, new RegExp(`#island\\[data-season="${season}"\\] #weather-sky`));
+  }
+  assert.match(html, /isl\.dataset\.weather = 'snow'/);
+});
+
+test('island theme colors use one shared surface for the body and curved edges', () => {
+  assert.match(html, /\[data-theme="light"\] #clip\{background:linear-gradient\(180deg,var\(--bg\),var\(--tint\)\)\}/);
+  assert.match(html, /\[data-theme="night"\] #island\{--bg:rgba\(7,11,17,var\(--a\)\);--tint:rgba\(5,8,13,var\(--a\)\)/);
+  assert.doesNotMatch(html, /\[data-theme="night"\] #clip\{opacity:/);
+});
+
+test('live weather exposes detailed conditions, air quality, and forecasts on the island', () => {
+  for (const text of ['weather: () =>', 'Air quality & pollutants', 'PM2.5', 'Nitrogen dioxide', 'Next hours', '5-day outlook', 'windDirection', 'uvIndex']) {
+    assert.ok(html.includes(text), `Expected weather panel to include ${text}`);
+  }
+  assert.match(html, /setInterval\(refreshWeather, 60\*1000\)/);
+});
+
+test('weather has a dedicated settings category, day-progress eye slot, and its own icon', () => {
+  assert.match(settings, /\['weather', 'Weather', 'weather'\]/);
+  assert.match(settings, /\['dayProgress', 'Day progress'\]/);
+  assert.match(html, /k === 'dayProgress' \? `\$\{dayElapsedPercent\(\)\}% done`/);
+  assert.ok(icons.stroke.weather);
+  assert.match(html, /data-a="weatherRefresh"/);
+});
+
+test('left and right eye selectors remain in Island settings', () => {
+  const islandSettings = settings.slice(settings.indexOf('island() {'));
+  assert.ok(islandSettings.includes("row('Left of the eyes'"));
+  assert.ok(islandSettings.includes("row('Right of the eyes'"));
+  assert.ok(!settings.slice(0, settings.indexOf('island() {')).includes("row('Left of the eyes'"));
+});
+
+test('weather is an Apps widget and its home tile follows the chosen widget order', () => {
+  assert.match(main, /\['weather', 'Weather', 'Live local weather and air quality', 'weather'\]/);
+  assert.match(html, /order\(\)\.filter\(on\)\.slice\(0,6\)/);
+  assert.doesNotMatch(html, /ids\.unshift\('weather'\)/);
+});
+
+test('Settings uses the Nib icon at the top and no longer shows Support under General', () => {
+  assert.match(settings, /src="build\/icon\.png"/);
+  assert.match(settingsHtml, /img-src 'self' data:/);
+  assert.doesNotMatch(settings, /supportAccountPanel|Nib support account/);
+});
+
+test('seasonal island effects can be toggled and react to live season and snow conditions', () => {
+  assert.match(settings, /Seasonal island effects/);
+  assert.match(settings, /seasonalEffects: S\.weather\?\.seasonalEffects === false/);
+  for (const effect of ['snowfall', 'snowbanks', 'icicles', 'blossoms', 'leaves', 'summerGlow', 'rain', 'thunderstorm', 'fog', 'aurora']) {
+    assert.ok(settings.includes(`['${effect}'`), `Expected a manual ${effect} option`);
+    assert.ok(html.includes(`manual.has('${effect}')`), `Expected island rendering for ${effect}`);
+  }
+  assert.match(settings, /These stay on until you switch them off/);
+  assert.match(html, /S\.weather\?\.seasonalEffects !== false/);
+  assert.match(html, /\.season-particle\.blossom/);
+  assert.match(html, /\.season-particle\.leaf/);
+  assert.match(html, /\.season-particle\.snowflake/);
+  assert.match(html, /season-snowbanks::before/);
+  assert.match(html, /season-icicles::before/);
+  assert.match(html, /lightning-flash/);
+  assert.match(html, /weather-aurora/);
+  assert.match(html, /weather-fog/);
+  for (const effect of ['rain', 'storm', 'fog', 'aurora']) {
+    assert.ok(html.includes(`#island[data-${effect}="on"] #weather-sky`), `Expected ${effect} to reveal the effect layer even without seasonal tint`);
+  }
+  assert.match(html, /prefers-reduced-motion:reduce\)\{\.season-particle/);
+});

@@ -7,6 +7,7 @@
   "scripts": {
     "start": "electron .",
     "demo": "node demo.js",
+    "test": "node --test",
     "dist": "node scripts/prepare-ocr.js && electron-builder",
     "release": "node scripts/prepare-ocr.js && electron-builder --publish always"
   },

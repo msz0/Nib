@@ -2,11 +2,12 @@
 const http = require('http');
 const MAP = { UserPromptSubmit: 'prompt', PreToolUse: 'tool', PostToolUse: 'tool-done', Notification: 'notify', Stop: 'stop' };
 
-function startServer({ send, shouldGate = () => false, onGet = () => false, port = 47821, timeout = 25000 }) {
+function startServer({ send, shouldGate = () => false, onGet = () => false, onPost = () => false, port = 47821, timeout = 25000 }) {
   let seq = 0;
   const pending = new Map();
   const server = http.createServer((req, res) => {
     if (req.method !== 'POST') { if (onGet(req, res)) return; res.writeHead(200); return res.end('nib'); }
+    if (onPost(req, res)) return;
     let b = ''; req.on('data', d => b += d);
     req.on('end', () => {
       let i; try { i = JSON.parse(b || '{}'); } catch { res.writeHead(400); return res.end(); }

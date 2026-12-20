@@ -3,18 +3,28 @@ const { autoUpdater } = require('electron-updater');
 const os = require('os');
 const path = require('path'), fs = require('fs'), { execFile } = require('child_process');
 const { startServer } = require('./server');
+const { registerUpdater } = require('./updater');
 // Capture unexpected errors in a private local diagnostics log.
 const logCrash = (kind, error) => { try { const out = path.join(app.getPath('userData'), 'nib-errors.log'); fs.mkdirSync(path.dirname(out), {recursive:true}); fs.appendFileSync(out, new Date().toISOString() + ' [' + kind + '] ' + String(error && (error.stack || error.message) || error).slice(0,4000) + '\n'); } catch (_) {} };
 process.on('uncaughtException', error => logCrash('uncaughtException', error));
 process.on('unhandledRejection', error => logCrash('unhandledRejection', error));
 const hooks = require('./claude-hooks'), { ask } = require('./chat');
 const files = require('./files'), calendar = require('./calendar'), media = require('./media'), lyrics = require('./lyrics'), ICONS = require('./icons'), spotifyApi = require('./spotify');
-
+const googleCalendarApi = require('./google-calendar'), localCalendarApi = require('./local-calendar');
+const supportConfig = require('./support-config');
+const supportApi = require('./admin-support');
+const { cleanPlugins, pluginDocument } = require('./plugin-config');
+const { getWeather } = require('./weather');
+const { registerWeatherIpc } = require('./weather-ipc');
+const { getMarketData } = require('./market-data');
+const { registerMarketIpc } = require('./market-ipc');
+const { addOrRemoveFavorite, cleanMarketDashboard, mergeMarketData } = require('./market-dashboard');
+const { createMarketMonitor } = require('./market-alerts');
 const W = 520, H = 400;
 const GATE = new Set(['Bash', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const CATALOG = {
   widgets: [['music', 'Media controls', 'Control Spotify or YouTube from one place', 'spotify'], ['focus', 'Focus timer', 'A timer for focused work, in the island', 'focus'], ['notes', 'Notes', 'A quick notepad, always at hand', 'notepad'],
-    ['clip', 'Clipboard', 'Your last copies. Click one to copy it again', 'clip'], ['files', 'Files', 'Drop files to sort them, tidy Downloads', 'folder'], ['calendar', 'Calendar', 'Your next events, with a chime when one starts', 'outlookcal'],
+    ['clip', 'Clipboard', 'Your last copies. Click one to copy it again', 'clip'], ['files', 'Files', 'Drop files to sort them, tidy Downloads', 'folder'], ['calendar', 'Calendar', 'Your next events, with a chime when one starts', 'outlookcal'], ['weather', 'Weather', 'Live local weather and air quality', 'weather'],
     ['apps', 'Apps', 'A launcher with your favourite apps', 'apps'], ['chat', 'Chat', 'Ask your companion anything (your own API key)', 'chat'], ['coffee', 'Coffee', 'Keep the PC awake for a while', 'coffee'],
     ['discord', 'Discord', 'Mute and deafen with your keybinds', 'discord'], ['sys', 'System', 'CPU, memory, battery and GPU', 'sys'], ['screen', 'Screen tools', 'Color picker, text OCR and draw on screen', 'apps'], ['voice', 'Voice memo', 'Record a private audio note', 'chat'], ['claude', 'Claude Code', 'See what Claude is doing, approve things from the island', 'claude']].map(([id, name, desc, ik]) => ({ id, name, desc, ik })),
   apps: [['spotify', 'Spotify', 'spotify:', 'spotify'], ['discord', 'Discord', 'discord:', 'discord'], ['gcal', 'Google Calendar', 'https://calendar.google.com', 'googlecalendar'],
@@ -26,21 +36,33 @@ const CATALOG = {
     ['zoom', 'Zoom', 'https://zoom.us', 'zoom'], ['drive', 'Google Drive', 'https://drive.google.com', 'googledrive'], ['obsidian', 'Obsidian', 'obsidian:', 'obsidian']].map(([id, name, target, ik]) => ({ id, name, target, ik })),
   icons: ICONS
 };
-const DEF = { v: 3, name: 'Nib', you: '', spotifyId: '', player: 'Spotify', youtubeBrowser: 'chrome', youtubeConnected: false, youtubePreviousPlayer: 'Spotify', lyricOffset: 0,
-  widgets: ['music', 'focus', 'notes', 'clip', 'files', 'calendar', 'apps', 'chat', 'coffee', 'claude'], widgetOrder: [], theme: 'dark', profile: 'normal', greetings: true,
-  apps: ['spotify', 'discord', 'gcal', 'browser', 'vscode', 'explorer', 'calc', 'settings'], custom: [], zones: [], sortBase: '', discord: { mute: '', deafen: '' },
+const DEF = { v: 3, name: 'Nib', you: '', spotifyId: '', player: 'Spotify', youtubeBrowser: 'chrome', youtubeConnected: false, youtubePreviousPlayer: 'Spotify', lyricOffset: 0, plugins: [], weather: { enabled: false, last: null, seasonalEffects: true, islandEffects: [] },
+  widgets: ['music', 'focus', 'notes', 'clip', 'files', 'calendar', 'weather', 'apps', 'chat', 'coffee', 'claude'], widgetOrder: [], theme: 'dark', dashboardTheme: 'dark', profile: 'normal', greetings: true,
+  marketDashboard: { showHomeTile: true, showNearEyes: false, favorites: [], alerts: {}, latest: { crypto: [], stocks: [], errors: [], updatedAt: 0 } },
+  apps: ['spotify', 'discord', 'gcal', 'browser', 'vscode', 'explorer', 'calc', 'settings'], custom: [], zones: [], discord: { mute: '', deafen: '' },
   island: { size: 'normal', style: 'attached', alpha: 0, open: 'hover', left: 'nothing', right: 'time', eyes: true, clock: 'auto', lyrics: true, music: true, pos: null, lock: false },
   gameModeShortcut: 'Ctrl+Alt+G',
   openShortcut: '',
   collapseShortcut: '',
   gameModeAuto: false,
-  sounds: { on: true, vol: .7, done: 'chime', ask: 'bell', focus: 'marimba', event: 'soft' } };
-let win, sw, tray, server, spotify, appleCalendarTimer, appleCalendarBusy = false, appleCalendarLoggedError = '', S = { ...DEF }, gateOn = true, history = [];
+  sounds: { on: true, vol: .7, done: 'chime', ask: 'bell', focus: 'marimba', event: 'soft' },
+  sortBase: '' };
+let win, sw, calendarWin, tray, server, spotify, googleCalendar, localCalendar, supportClient, appleCalendarTimer, appleCalendarBusy = false, appleCalendarLoggedError = '', S = { ...DEF }, gateOn = true, history = [];
 
 const sfile = () => path.join(app.getPath('userData'), 'settings.json');
 const keyFile = () => path.join(app.getPath('userData'), 'key.bin');
 const appleCalendarFile = () => path.join(app.getPath('userData'), 'apple-calendar-url.bin');
 const legacyAppleCalendarFile = () => path.join(app.getPath('userData'), 'apple-calendar.bin');
+const localCalendarFile = () => path.join(app.getPath('userData'), 'nib-calendar-events.json');
+const googleCalendarFile = () => path.join(app.getPath('userData'), 'google-calendar.bin');
+const getLocalCalendar = () => localCalendar || (localCalendar = localCalendarApi.create(localCalendarFile()));
+const getGoogleCalendar = () => googleCalendar || (googleCalendar = googleCalendarApi.create({
+  file: googleCalendarFile(),
+  encrypt: value => safeStorage.encryptString(value),
+  decrypt: value => safeStorage.decryptString(value),
+  openExternal: url => shell.openExternal(url),
+  clientId: () => S.googleCalendarClientId
+}));
 const readKey = () => { try { return safeStorage.decryptString(fs.readFileSync(keyFile())); } catch { return ''; } };
 const readAppleCalendarUrl = () => {
   try {
@@ -52,7 +74,10 @@ const readAppleCalendarUrl = () => {
   }
 };
 const load = () => {
-  try { const j = JSON.parse(fs.readFileSync(sfile(), 'utf8')); S = { ...DEF, ...j, island: { ...DEF.island, ...(j.island || {}) }, sounds: { ...DEF.sounds, ...(j.sounds || {}) } }; } catch {}
+  try { const j = JSON.parse(fs.readFileSync(sfile(), 'utf8')); S = { ...DEF, ...j, island: { ...DEF.island, ...(j.island || {}) }, sounds: { ...DEF.sounds, ...(j.sounds || {}) }, weather: { ...DEF.weather, ...(j.weather || {}) } }; } catch {}
+  S.plugins = cleanPlugins(S.plugins);
+  S.marketDashboard = cleanMarketDashboard(S.marketDashboard);
+  if (!S.weather || typeof S.weather !== 'object') S.weather = { ...DEF.weather };
   if (!Array.isArray(S.widgetOrder)) S.widgetOrder = [];
   if ((S.v || 0) < 3) { S.v = 3; for (const w of ['notes', 'clip', 'coffee', 'claude']) if (!S.widgets.includes(w)) S.widgets.push(w); }
   for (const c of S.custom || []) if (!S.apps.includes(c.id)) S.apps.push(c.id);
@@ -86,6 +111,15 @@ function openSettings() {
     webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   sw.setMenu(null); sw.loadFile(path.join(__dirname, 'settings.html'));
 }
+function openCalendar() {
+  if (calendarWin && !calendarWin.isDestroyed()) { calendarWin.show(); calendarWin.focus(); return; }
+  calendarWin = new BrowserWindow({ width: 1180, height: 820, minWidth: 820, minHeight: 620, title: 'Nib Calendar', backgroundColor: '#f6f5f2', autoHideMenuBar: true, show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload.js') } });
+  calendarWin.setMenu(null);
+  calendarWin.on('closed', () => { calendarWin = null; });
+  calendarWin.once('ready-to-show', () => { if (calendarWin && !calendarWin.isDestroyed()) calendarWin.show(); });
+  calendarWin.loadFile(path.join(__dirname, 'calendar.html'));
+}
 function catIcon() {   // 16x16 cat head, drawn in code (BGRA)
   const px = Buffer.alloc(16 * 16 * 4);
   const tri = (p, a, b, c) => { const s = (u, v, w) => (u[0] - w[0]) * (v[1] - w[1]) - (v[0] - w[0]) * (u[1] - w[1]); const d1 = s(p, a, b), d2 = s(p, b, c), d3 = s(p, c, a); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
@@ -103,6 +137,15 @@ if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(async () => {
   if (process.argv.includes('--at-login')) await new Promise(r => setTimeout(r, 5000));   // let Windows finish loading the desktop first
   load();
+  supportClient = supportApi.create({
+    file: path.join(app.getPath('userData'), 'nib-support-account.bin'),
+    installationFile: path.join(app.getPath('userData'), 'nib-installation-id.txt'),
+    config: supportConfig,
+    encrypt: value => safeStorage.encryptString(value),
+    decrypt: value => safeStorage.decryptString(value),
+    openExternal: url => shell.openExternal(url),
+    appVersion: () => app.getVersion()
+  });
   const savedCalendarUrl = readAppleCalendarUrl();
   if (savedCalendarUrl) {
     try { calendar.configure(savedCalendarUrl); }
@@ -281,24 +324,7 @@ else app.whenReady().then(async () => {
     repairNotch(false);
   });
 
-  // ---- auto update (checks GitHub Releases, asks before updating)
-  ipcMain.handle('updates:check', async () => {
-    if (!app.isPackaged) return {ok:false,message:'Updates are available in installed builds. This source version can be updated by replacing its files.'};
-    try { await autoUpdater.checkForUpdates(); return {ok:true}; }
-    catch(e) { return {ok:false,message:'Update check failed: '+String(e.message||e)}; }
-  });
-  autoUpdater.autoDownload = false;
-  autoUpdater.on('update-available', info => { send({type:'nib-update',version:info.version});
-    dialog.showMessageBox({ type: 'info', buttons: ['Update now', 'Later'], defaultId: 0, cancelId: 1,
-      title: 'Nib update', message: `Nib ${info.version} is available`, detail: 'Update now? Nib will download it and restart.' })
-      .then(r => { if (r.response === 0) autoUpdater.downloadUpdate().catch(() => {}); });
-  });
-  autoUpdater.on('update-downloaded', () => autoUpdater.quitAndInstall(true, true));
-  autoUpdater.on('error', e => console.log('[update] error:', e.message));
-  if (app.isPackaged) {
-    setTimeout(() => autoUpdater.checkForUpdates().catch(() => {}), 15000);
-    setInterval(() => autoUpdater.checkForUpdates().catch(() => {}), 6 * 60 * 60 * 1000);
-  }
+  const { requireMinimumUpdate, versionAtLeast } = registerUpdater({ app, autoUpdater, ipcMain, dialog, send });
 
   tray = new Tray(catIcon()); tray.setToolTip(S.name || 'Nib');
   tray.setContextMenu(Menu.buildFromTemplate([
@@ -434,23 +460,288 @@ else app.whenReady().then(async () => {
       return {installed,releases:clean(cached.map(x=>({tag_name:'v'+x.version,name:x.name,published_at:x.date,body:x.body}))),source:'cache'};
     }catch(e){return {installed,releases:cached.filter(x=>withinInstalled('v'+x.version)).slice(0,15),source:cached.length?'cache':'unavailable'};}
   });
-  ipcMain.handle('settings:get', () => ({ settings: S, catalog: CATALOG }));
+  ipcMain.handle('settings:get', () => {
+    const widgets = [...CATALOG.widgets];
+    for (const p of S.plugins || []) if (!widgets.some(w => w.id === p.id)) widgets.push({ id: p.id, name: p.name, desc: p.desc, ik: p.iconKey || 'apps', icon: p.icon, iconKey: p.iconKey, isPlugin: true });
+    return { settings: S, catalog: { ...CATALOG, widgets } };
+  });
+  registerWeatherIpc({ ipcMain, getWindow: () => win, getSettings: () => S, save, getWeather });
+  const publishMarketData = data => {
+    S.marketDashboard = cleanMarketDashboard({ ...S.marketDashboard, latest: mergeMarketData(S.marketDashboard.latest, data) });
+    for (const window of [win, sw]) if (window && !window.isDestroyed()) window.webContents.send('market:updated', S.marketDashboard.latest);
+  };
+  registerMarketIpc({ ipcMain, getWindow: () => win, getWindows: () => [win, sw], getMarketData, onMarketData: publishMarketData });
+  ipcMain.handle('market:favorite', (event, key, favorite) => {
+    if ((!win || event.sender !== win.webContents) && (!sw || sw.isDestroyed() || event.sender !== sw.webContents)) {
+      return { ok: false, error: 'Market favorites request was not authorized.' };
+    }
+    if (typeof favorite !== 'boolean') return { ok: false, error: 'Favorite setting is invalid.' };
+    try {
+      S.marketDashboard = addOrRemoveFavorite(S.marketDashboard, key, favorite);
+      save();
+      if (win && !win.isDestroyed()) win.webContents.send('market:preferences', S.marketDashboard);
+      if (sw && !sw.isDestroyed()) sw.webContents.send('settings', S);
+      return { ok: true, favorites: S.marketDashboard.favorites };
+    } catch (error) {
+      return { ok: false, error: error.message || 'Market favorite could not be updated.' };
+    }
+  });
+  const marketMonitor = createMarketMonitor({
+    getPreferences: () => (S.plugins || []).some(plugin => plugin.marketplaceId === 'live-market-updater')
+      ? S.marketDashboard
+      : { ...S.marketDashboard, favorites: [], alerts: {} },
+    getMarketData,
+    onUpdate: publishMarketData,
+    notify: ({ title, body }) => { if (Notification.isSupported()) new Notification({ title, body }).show(); },
+    onError: error => logCrash('market-alert-poll', error)
+  });
+  marketMonitor.start();
+  ipcMain.handle('plugin:document', (e, id, theme) => {
+    if (!win || e.sender !== win.webContents) return '';
+    const plugin = (S.plugins || []).find(p => p.id === id && p.id.startsWith('code-'));
+    if (!plugin) return '';
+    const color = /^#[0-9a-f]{6}$/i.test(S.catColor || '') ? S.catColor : '';
+    const eyeColor = /^#[0-9a-f]{6}$/i.test(S.catEyeColor || '') ? S.catEyeColor : '';
+    const contrast = color
+      ? (() => {
+        const channels = [1, 3, 5].map(i => parseInt(color.slice(i, i + 2), 16) / 255);
+        const linear = channels.map(v => v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+        return linear[0] * .2126 + linear[1] * .7152 + linear[2] * .0722 > .48 ? '#172033' : '#ffffff';
+      })()
+      : '#f8fafc';
+    const accessory = ['none', 'headphones', 'glasses', 'bow', 'crown'].includes(S.catAccessory) ? S.catAccessory : 'none';
+    const personality = ['friendly', 'playful', 'sleepy', 'grumpy', 'minimal'].includes(S.catPersonality) ? S.catPersonality : 'friendly';
+    return pluginDocument(plugin.code, {
+      ...theme,
+      catFace: color || (theme?.light ? '#263448' : '#2a2f3c'),
+      catEyes: eyeColor || contrast,
+      catAccessory: accessory,
+      catPersonality: personality,
+      marketAccess: plugin.marketplaceId === 'live-market-updater',
+      marketFavorites: S.marketDashboard.favorites
+    });
+  });
   ipcMain.handle('settings:set', async (_, s) => {
     if (s && s.island) s = { ...s, island: { ...s.island, pos: S.island.pos } };   // the Settings page never overwrites where you dragged it
     const oldShortcuts = [S.gameModeShortcut, S.openShortcut, S.collapseShortcut].join('\0');
     S = { ...S, ...s };
+    S.plugins = cleanPlugins(s.plugins === undefined ? S.plugins : s.plugins);
+    if (s.weather) S.weather = { ...S.weather, ...s.weather, enabled: !!s.weather.enabled, last: S.weather.last };
+    S.marketDashboard = cleanMarketDashboard(s.marketDashboard === undefined ? S.marketDashboard : s.marketDashboard);
     if ([S.gameModeShortcut, S.openShortcut, S.collapseShortcut].join('\0') !== oldShortcuts) registerShortcuts();
     if (!S.gameModeAuto && gameMode && gameModeSource === 'auto') setGameMode(false, 'auto');
     for (const a of S.custom || []) {   // no logo chosen: use the program's own icon when the target is a file
       delete a.icon;
       if (!a.logo && a.target && fs.existsSync(a.target)) { try { a.icon = (await app.getFileIcon(a.target, { size: 'large' })).resize({ width: 64, height: 64 }).toDataURL(); } catch {} }
     }
-    save(); tray.setToolTip(S.name || 'Nib'); place(); win.webContents.send('settings', S); return true; });
+    save(); tray.setToolTip(S.name || 'Nib'); place(); win.webContents.send('settings', S); if (sw && !sw.isDestroyed()) sw.webContents.send('settings', S); return true; });
   ipcMain.handle('pick', async (e, kind) => {
     const r = await dialog.showOpenDialog(BrowserWindow.fromWebContents(e.sender), { properties: kind === 'file' ? ['openFile'] : ['openDirectory', 'createDirectory'] });
     return r.canceled ? '' : r.filePaths[0];
   });
+  const isSupportSettingsCaller = e => sw && !sw.isDestroyed() && e.sender === sw.webContents;
+  const supportFeatureEnabled = key => !supportClient || supportClient.featureEnabled(key);
+  const publishSupportStatus = () => {
+    const result = supportClient.status();
+    for (const window of [win, sw]) if (window && !window.isDestroyed()) window.webContents.send('support:updated', result);
+  };
+  ipcMain.handle('support:status', e => isSupportSettingsCaller(e) ? supportClient.status() : { configured: !!(supportConfig.supabaseUrl && supportConfig.anonKey), connected: false, consent: false });
+  ipcMain.handle('support:feature-enabled', (e, key) => {
+    if (!win || e.sender !== win.webContents) return false;
+    return ({
+      'calendar.google': 'calendar.google',
+      'screen.ocr': 'screen.ocr',
+      'voice.memo': 'voice.memo',
+      'ai.chat': 'ai.chat'
+    })[key] ? supportClient.featureEnabled(key) : false;
+  });
+  ipcMain.handle('support:email-link', async (e, email) => {
+    if (!isSupportSettingsCaller(e)) return { ok: false, error: 'Support account access was not authorized.' };
+    try { return await supportClient.startEmailLink(email); }
+    catch (error) { return { ok: false, error: error.message || 'Could not send the Nib account sign-in link.' }; }
+  });
+  ipcMain.handle('support:consent', async (e, enabled) => {
+    if (!isSupportSettingsCaller(e) || typeof enabled !== 'boolean') return { ok: false, error: 'Support account access was not authorized.' };
+    try {
+      const result = await supportClient.setConsent(enabled);
+      publishSupportStatus();
+      return { ok: true, status: result };
+    } catch (error) { return { ok: false, error: error.message || 'Could not update remote support consent.' }; }
+  });
+  ipcMain.handle('support:disconnect', async e => {
+    if (!isSupportSettingsCaller(e)) return { ok: false, error: 'Support account access was not authorized.' };
+    try {
+      const result = await supportClient.disconnect();
+      publishSupportStatus();
+      return { ok: true, status: result };
+    } catch (error) { return { ok: false, error: error.message || 'Could not disconnect the Nib support account.' }; }
+  });
+  ipcMain.on('support:feature-used', (e, feature) => {
+    if (win && e.sender === win.webContents) supportClient.trackFeature(feature);
+  });
+  const isCalendarCaller = e => [win, sw, calendarWin].some(w => w && !w.isDestroyed() && e.sender === w.webContents);
+  const notifyCalendarRefresh = () => {
+    if (win && !win.isDestroyed()) win.webContents.send('calendar:updated', { ok: true, refresh: true });
+  };
+  ipcMain.on('calendar:open', e => { if (isCalendarCaller(e)) openCalendar(); });
   ipcMain.handle('calendar:status', () => calendar.status());
+  ipcMain.handle('calendar:google:status', () => {
+    if (!supportFeatureEnabled('calendar.google')) return { ok: true, ...getGoogleCalendar().status(), disabled: true };
+    try { return { ok: true, ...getGoogleCalendar().status() }; }
+    catch (error) { return { ok: false, connected: false, configured: !!S.googleCalendarClientId, error: error.message }; }
+  });
+  ipcMain.handle('calendar:google:connect', async e => {
+    if (!isCalendarCaller(e)) return { ok: false, error: 'Calendar access was not authorized.' };
+    if (!supportFeatureEnabled('calendar.google')) return { ok: false, error: 'Google Calendar is temporarily disabled by Nib support.' };
+    if (!safeStorage.isEncryptionAvailable()) return { ok: false, error: 'Secure credential storage is unavailable on this device.' };
+    try {
+      const google = getGoogleCalendar();
+      await google.connect();
+      let failed = 0;
+      try {
+        const store = getLocalCalendar();
+        for (const event of store.list().filter(item => !item.googleId)) {
+          try { store.linkGoogle(event.id, await google.createEvent(event)); }
+          catch (error) { store.setSyncError(event.id, error.message); failed++; }
+        }
+      } catch (error) { failed++; logCrash('google-calendar-local-sync', error); }
+      notifyCalendarRefresh();
+      return { ok: true, status: google.status(), warning: failed ? `${failed} Nib event(s) could not be copied to Google. They remain saved in Nib.` : '' };
+    } catch (error) { return { ok: false, error: error.message || 'Google Calendar connection failed.' }; }
+  });
+  ipcMain.handle('calendar:google:disconnect', e => {
+    if (!isCalendarCaller(e)) return { ok: false, error: 'Calendar access was not authorized.' };
+    try {
+      if (googleCalendar) googleCalendar.disconnect();
+      else fs.rmSync(googleCalendarFile(), { force: true });
+      let warning = '';
+      try { getLocalCalendar().unlinkGoogle(); }
+      catch (error) { warning = 'Google was disconnected, but local event links could not be reset: ' + error.message; }
+      notifyCalendarRefresh();
+      return { ok: true, status: getGoogleCalendar().status(), warning };
+    } catch (error) { return { ok: false, error: error.message || 'Could not disconnect Google Calendar.' }; }
+  });
+  ipcMain.handle('calendar:events', async (e, range) => {
+    if (!isCalendarCaller(e)) return { ok: false, error: 'Calendar access was not authorized.' };
+    const from = Date.parse(String(range && range.start || '')), to = Date.parse(String(range && range.end || ''));
+    if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from || to - from > 62 * 864e5) {
+      return { ok: false, error: 'Choose a valid calendar date range.' };
+    }
+    const errors = [];
+    let appleStatus = calendar.status(), googleStatus = { connected: false, configured: !!S.googleCalendarClientId };
+    const local = [];
+    const linkedLocalEvents = new Map();
+    const dateKey = time => {
+      const date = new Date(time);
+      return [date.getFullYear(), String(date.getMonth() + 1).padStart(2, '0'), String(date.getDate()).padStart(2, '0')].join('-');
+    };
+    const toTimedEvent = event => {
+      const start = event.allDay ? Date.parse(String(event.start) + 'T00:00:00') : Date.parse(event.start);
+      const end = event.allDay ? Date.parse(String(event.end) + 'T00:00:00') : Date.parse(event.end);
+      return Number.isFinite(start) && Number.isFinite(end) && end > from && start < to
+        ? { ...event, startValue: event.start, endValue: event.end, t: start, end }
+        : null;
+    };
+    try {
+      for (const event of getLocalCalendar().list()) {
+        if (event.googleId) linkedLocalEvents.set(event.googleId, event);
+        const normalized = toTimedEvent(event);
+        if (normalized) local.push(normalized);
+      }
+    } catch (error) { errors.push('Nib events: ' + error.message); }
+    const events = [...local];
+    if (appleStatus.connected) {
+      try {
+        const items = await calendar.range(from, to);
+        for (const event of items) events.push({
+          ...event,
+          id: 'apple:' + event.id,
+          source: 'apple',
+          startValue: event.allDay ? dateKey(event.t) : new Date(event.t).toISOString(),
+          endValue: event.allDay ? dateKey(event.end) : new Date(event.end).toISOString()
+        });
+      } catch (error) { errors.push('Apple Calendar: ' + error.message); }
+      appleStatus = calendar.status();
+    }
+    try {
+      if (!supportFeatureEnabled('calendar.google')) throw new Error('Google Calendar is disabled by Nib support.');
+      const google = getGoogleCalendar();
+      googleStatus = google.status();
+      if (googleStatus.connected) {
+        const items = await google.listEvents(new Date(from).toISOString(), new Date(to).toISOString());
+        const store = getLocalCalendar();
+        for (const event of items) {
+          const localEvent = linkedLocalEvents.get(event.googleId);
+          if (localEvent) store.updateEvent(localEvent.id, event);
+          const normalized = toTimedEvent(event);
+          if (normalized) events.push(normalized);
+        }
+        for (let index = events.length - 1; index >= 0; index--) {
+          if (events[index].source === 'nib' && events[index].googleId) events.splice(index, 1);
+        }
+      }
+    } catch (error) {
+      if (supportFeatureEnabled('calendar.google')) errors.push('Google Calendar: ' + error.message);
+      else googleStatus = { connected: false, configured: !!S.googleCalendarClientId, disabled: true };
+    }
+    events.sort((a, b) => a.t - b.t);
+    return { ok: true, events, providers: { apple: appleStatus, google: googleStatus }, errors };
+  });
+  ipcMain.handle('calendar:event:save', async (e, input) => {
+    if (!isCalendarCaller(e)) return { ok: false, error: 'Calendar access was not authorized.' };
+    try {
+      const data = localCalendarApi.normalize(input);
+      if (input && input.source === 'google') {
+        if (!supportFeatureEnabled('calendar.google')) throw new Error('Google Calendar is temporarily disabled by Nib support.');
+        const id = String(input.googleId || input.id || '');
+        await getGoogleCalendar().updateEvent(id, data);
+        notifyCalendarRefresh();
+        return { ok: true, event: { ...data, id, googleId: id, source: 'google' } };
+      }
+      const store = getLocalCalendar();
+      let event = input && input.id ? store.updateEvent(String(input.id), data) : store.createEvent(data);
+      let warning = '';
+      try {
+        if (!supportFeatureEnabled('calendar.google')) throw Object.assign(new Error('Google Calendar sync is disabled by Nib support.'), { supportDisabled: true });
+        const google = getGoogleCalendar();
+        const connected = google.status().connected;
+        if (event.googleId && connected) await google.updateEvent(event.googleId, event);
+        else if (event.googleId) {
+          warning = 'Saved in Nib. Reconnect Google Calendar to sync this change.';
+          store.setSyncError(event.id, warning);
+        } else if (connected) event = store.linkGoogle(event.id, await google.createEvent(event));
+      } catch (error) {
+        if (!error.supportDisabled) {
+          warning = 'Saved in Nib, but Google sync failed: ' + error.message;
+          store.setSyncError(event.id, error.message);
+          event = store.list().find(item => item.id === event.id) || event;
+        }
+      }
+      notifyCalendarRefresh();
+      return { ok: true, event, warning };
+    } catch (error) { return { ok: false, error: error.message || 'Could not save this event.' }; }
+  });
+  ipcMain.handle('calendar:event:delete', async (e, input) => {
+    if (!isCalendarCaller(e)) return { ok: false, error: 'Calendar access was not authorized.' };
+    try {
+      if (input && input.source === 'google') {
+        if (!supportFeatureEnabled('calendar.google')) throw new Error('Google Calendar is temporarily disabled by Nib support.');
+        await getGoogleCalendar().deleteEvent(String(input.googleId || input.id || ''));
+      } else {
+        const store = getLocalCalendar();
+        const event = store.list().find(item => item.id === String(input && input.id || ''));
+        if (!event) throw new Error('That Nib event no longer exists.');
+        if (event.googleId && supportFeatureEnabled('calendar.google')) {
+          const google = getGoogleCalendar();
+          if (!google.status().connected) throw new Error('Reconnect Google Calendar to remove this synced event there.');
+          await google.deleteEvent(event.googleId);
+        }
+        store.deleteEvent(event.id);
+      }
+      notifyCalendarRefresh();
+      return { ok: true };
+    } catch (error) { return { ok: false, error: error.message || 'Could not delete this event.' }; }
+  });
   ipcMain.handle('calendar:connect', async (_, input) => {
     const publicUrl = String(input && input.url || '').trim();
     if (!publicUrl) return { ok: false, error: 'Paste your public Apple Calendar link.' };
@@ -495,8 +786,15 @@ else app.whenReady().then(async () => {
     try { return { ok: true, events: await calendar.upcoming() }; }
     catch (e) { return { ok: false, error: e.message }; }
   });
-  const syncAppleCalendar = async () => {
-    if (!calendar.status().connected || appleCalendarBusy) return;
+  const syncAppleCalendar = async (throwOnError = false) => {
+    if (!calendar.status().connected) {
+      if (throwOnError) throw Object.assign(new Error('Apple Calendar is not connected on this PC.'), { safeCode: 'calendar_not_connected' });
+      return;
+    }
+    if (appleCalendarBusy) {
+      if (throwOnError) throw Object.assign(new Error('Apple Calendar sync is already running.'), { safeCode: 'calendar_sync_busy' });
+      return;
+    }
     appleCalendarBusy = true;
     try {
       const result = await calendar.sync();
@@ -520,6 +818,7 @@ else app.whenReady().then(async () => {
       if (win && !win.isDestroyed()) win.webContents.send('calendar:updated', {
         ok: false, error: message, status: calendar.status()
       });
+      if (throwOnError) throw Object.assign(new Error('Apple Calendar sync failed.'), { safeCode: 'calendar_sync_failed' });
     } finally {
       appleCalendarBusy = false;
     }
@@ -539,6 +838,7 @@ else app.whenReady().then(async () => {
     fs.mkdirSync(path.dirname(keyFile()), { recursive: true }); fs.writeFileSync(keyFile(), safeStorage.encryptString(String(k).trim())); return true;
   });
   ipcMain.handle('chat:ask', async (_, text) => {
+    if (!supportFeatureEnabled('ai.chat')) return { ok: false, error: 'Nib chat is temporarily disabled by Nib support.' };
     history = [...history, { role: 'user', content: text }].slice(-12);
     try { const r = await ask(readKey(), history, S.name || 'Nib'); history.push({ role: 'assistant', content: r }); return { ok: true, text: r }; }
     catch (e) { history.pop(); return { ok: false, error: e.message }; }
@@ -673,13 +973,17 @@ else app.whenReady().then(async () => {
   ipcMain.handle('spotify:connect', () => { try { spotify.connect(); return { ok: true }; } catch (e) { return { ok: false, error: e.message }; } });
   ipcMain.handle('spotify:disconnect', () => { spotify.disconnect(); return true; });
   const {session} = require('electron');
-  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => callback(permission === 'media' && webContents === win.webContents));
+  session.defaultSession.setPermissionRequestHandler((webContents, permission, callback) => {
+    if (permission !== 'geolocation') return callback(permission === 'media' && webContents === win.webContents);
+    callback(webContents === win.webContents && !!S.weather?.enabled);
+  });
+  session.defaultSession.setPermissionCheckHandler((webContents, permission) => permission === 'geolocation' && webContents === win.webContents && !!S.weather?.enabled);
   // Nib extras: native dialogs, short-lived overlays; never record without a user click.
   // Phone Link launcher removed. Real phone notifications require a separate opt-in phone companion.
   ipcMain.handle('extras:updates', async () => { if (!app.isPackaged) return {ok:false, message:'Update checks work in packaged installations.'}; try { await autoUpdater.checkForUpdates(); return {ok:true}; } catch(e) { return {ok:false,message:String(e.message)}; } });
   // Voice memos belong to Nib's app data rather than prompting for an export location.
   const memoDir=()=>path.join(app.getPath('userData'),'voice-memos');
-  ipcMain.handle('extras:saveAudio',async (_e,bytes)=>{if(!Array.isArray(bytes)||!bytes.length||bytes.length>20*1024*1024||!bytes.every(n=>Number.isInteger(n)&&n>=0&&n<=255))return false;fs.mkdirSync(memoDir(),{recursive:true});const name='Memo-'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';fs.writeFileSync(path.join(memoDir(),name),Buffer.from(bytes));return true;});
+  ipcMain.handle('extras:saveAudio',async (_e,bytes)=>{if(!supportFeatureEnabled('voice.memo'))return false;if(!Array.isArray(bytes)||!bytes.length||bytes.length>20*1024*1024||!bytes.every(n=>Number.isInteger(n)&&n>=0&&n<=255))return false;fs.mkdirSync(memoDir(),{recursive:true});const name='Memo-'+new Date().toISOString().replace(/[:.]/g,'-')+'.webm';fs.writeFileSync(path.join(memoDir(),name),Buffer.from(bytes));return true;});
   ipcMain.handle('extras:listAudio',()=>{try{return fs.readdirSync(memoDir()).filter(f=>/^Memo-[0-9TZ-]+\.webm$/.test(f)).sort().reverse().slice(0,30).map(name=>({name}));}catch{return [];}});
   ipcMain.handle('extras:readAudio',(_e,name)=>{if(typeof name!=='string'||!/^Memo-[0-9TZ-]+\.webm$/.test(name))return '';try{const p=path.join(memoDir(),name);if(fs.statSync(p).size>20*1024*1024)return '';return 'data:audio/webm;base64,'+fs.readFileSync(p).toString('base64');}catch{return '';}});
   ipcMain.handle('extras:exportAudio', async (_e,name)=>{if(typeof name!=='string'||!/^Memo-[0-9TZ-]+\.webm$/.test(name))return false;
@@ -822,6 +1126,7 @@ while ($true) {
   };
   ipcMain.handle('extras:overlay', (_,mode) => {
     if (!['draw','color','ocr'].includes(mode)) return false;
+    if (mode === 'ocr' && !supportFeatureEnabled('screen.ocr')) return { ok: false, error: 'Nib text OCR is temporarily disabled by Nib support.' };
     try {if(mode==='draw') return openLiveDraw();toolsWindow(mode);return true;}catch(e){logCrash('open-screen-tool',e);return false;}
   });
   ipcMain.handle('extras:capture', async event => {
@@ -963,6 +1268,7 @@ while ($true) {
   });
   ipcMain.handle('extras:clipboardImage', async () => ({ok:false,error:'Use Read clipboard — images are handled by Windows rather than Electron.'}));
   ipcMain.handle('extras:openOcrImage', async event => {
+    if (!supportFeatureEnabled('screen.ocr')) return { ok: false, error: 'Nib text OCR is temporarily disabled by Nib support.' };
     const w=BrowserWindow.fromWebContents(event.sender);
     const r=await dialog.showOpenDialog(w && !w.isDestroyed()?w:win,{title:'Choose an image',properties:['openFile'],filters:[{name:'Images',extensions:['png','jpg','jpeg','bmp','webp']}]});
     if(r.canceled||!r.filePaths[0])return {ok:false,canceled:true};
@@ -1012,10 +1318,12 @@ while ($true) {
   };
   ipcMain.removeHandler('extras:ocrClipboard');
   ipcMain.handle('extras:ocrClipboard', async () => {
+    if (!supportFeatureEnabled('screen.ocr')) return { ok: false, error: 'Nib text OCR is temporarily disabled by Nib support.' };
     try {return await ocrReply(await readWindowsScreenshot(false));}
     catch(e){return {ok:false,error:String(e.message||e)};}
   });
   ipcMain.handle('extras:snipAndOcr', async event => {
+    if (!supportFeatureEnabled('screen.ocr')) return { ok: false, error: 'Nib text OCR is temporarily disabled by Nib support.' };
     if(snipBusy) return {ok:false,error:'A screenshot selection is already active.'};
     snipBusy=true;
     const w=BrowserWindow.fromWebContents(event.sender);
@@ -1050,6 +1358,7 @@ while ($true) {
     }
   });
   ipcMain.handle('extras:ocr', async (_,bytes) => {
+    if (!supportFeatureEnabled('screen.ocr')) return { ok: false, error: 'Nib text OCR is temporarily disabled by Nib support.' };
     if(!Array.isArray(bytes))return {ok:false,error:'Invalid image data.'};
     return recognize(Buffer.from(bytes));
   });
@@ -1066,11 +1375,109 @@ while ($true) {
   ipcMain.handle('notes:set', (_, n) => { if (!Array.isArray(n)) return false; fs.mkdirSync(path.dirname(nfile()), { recursive: true }); fs.writeFileSync(nfile(), JSON.stringify(n.map(x => ({ id: x.id, text: String(x.text || '') })))); return true; });
   const page = m => `<!doctype html><meta charset="utf-8"><body style="font:16px Segoe UI,sans-serif;background:#000;color:#eee;display:grid;place-items:center;height:100vh"><p>${m}</p>`;
   const onGet = (req, res) => {
+    const supportPage = supportClient.callbackPage(req);
+    if (supportPage) {
+      res.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' });
+      res.end(supportPage);
+      return true;
+    }
     const u = new URL(req.url, 'http://127.0.0.1'); if (u.pathname !== '/spotify/callback') return false;
     spotify.callback(u.searchParams).then(() => page('Spotify connected. You can close this tab.'), e => page('Could not connect: ' + String(e.message).replace(/[<>&]/g, '')))
       .then(h => { res.writeHead(200, { 'content-type': 'text/html' }); res.end(h); });
     return true;
   };
-  server = startServer({ send, onGet, shouldGate: t => gateOn && GATE.has(t) });
+  const onPost = (req, res) => supportClient.callbackPost(req, res, publishSupportStatus);
+  server = startServer({ send, onGet, onPost, shouldGate: t => gateOn && GATE.has(t) });
   server.on('error', () => app.quit());
+
+  const supportNotice = (title, body) => {
+    if (Notification.isSupported()) new Notification({ title, body }).show();
+  };
+  const readDiagnosticCodes = () => {
+    const file = path.join(app.getPath('userData'), 'nib-errors.log');
+    let tail = '';
+    try {
+      const size = fs.statSync(file).size;
+      const fd = fs.openSync(file, 'r');
+      try {
+        const length = Math.min(size, 200000), buffer = Buffer.alloc(length);
+        fs.readSync(fd, buffer, 0, length, Math.max(0, size - length));
+        tail = buffer.toString('utf8');
+      } finally { fs.closeSync(fd); }
+    } catch { return []; }
+    const counts = new Map();
+    for (const line of tail.split(/\r?\n/)) {
+      const match = line.match(/^\S+ \[([A-Za-z0-9._-]{1,80})\]/);
+      if (match) counts.set(match[1], Math.min(999, (counts.get(match[1]) || 0) + 1));
+    }
+    return [...counts.entries()].slice(-10).map(([component, count]) => ({
+      component,
+      error_code: 'occurrences_' + count
+    }));
+  };
+  const handleSupportAction = async action => {
+    if (action.type === 'require_update') {
+      const minimum = action.payload.minimum_version;
+      if (versionAtLeast(app.getVersion(), minimum)) return { summary: 'already_current' };
+      supportNotice('Nib update required', 'Nib will install the required update and restart.');
+      await requireMinimumUpdate(minimum);
+      return { summary: 'update_downloaded' };
+    }
+    if (action.type === 'feature_flag') {
+      await supportClient.setFeatureFlag(action.payload.key, action.payload.enabled);
+      supportNotice('Nib support setting updated', action.payload.key + ' is now ' + (action.payload.enabled ? 'enabled.' : 'disabled.'));
+      return { summary: action.payload.enabled ? 'feature_enabled' : 'feature_disabled' };
+    }
+    if (action.type === 'repair_action') {
+      if (action.payload.repair === 'retry_calendar_sync') {
+        await syncAppleCalendar(true);
+        supportNotice('Nib calendar repair', 'Calendar sync completed.');
+        return { summary: 'calendar_sync_completed' };
+      }
+      if (action.payload.repair === 'refresh_app_state') {
+        if (!repairNotch(true)) throw Object.assign(new Error('Nib could not refresh its island state.'), { safeCode: 'app_refresh_failed' });
+        supportNotice('Nib repair completed', 'The island state was refreshed.');
+        return { summary: 'app_state_refreshed' };
+      }
+      throw Object.assign(new Error('Unsupported repair action.'), { safeCode: 'unsupported_repair' });
+    }
+    if (action.type === 'diagnostics_request') {
+      const choice = await dialog.showMessageBox(win, {
+        type: 'question',
+        buttons: ['Share error codes', 'Not now'],
+        defaultId: 1,
+        cancelId: 1,
+        title: 'Nib diagnostics request',
+        message: 'The Nib team requested limited diagnostics.',
+        detail: 'If approved, Nib sends only local error category names, occurrence counts, and the app version. It will not send logs, file paths, notes, clipboard, calendar details, audio, or keys.'
+      });
+      if (choice.response !== 0) return { summary: 'user_declined_diagnostics' };
+      const records = readDiagnosticCodes();
+      const result = await supportClient.submitDiagnostics(records);
+      return { summary: result.submitted ? 'error_codes_shared' : 'no_error_codes_to_share' };
+    }
+    throw Object.assign(new Error('Unsupported admin action.'), { safeCode: 'unsupported_action' });
+  };
+  let supportSyncBusy = false, supportSyncError = '';
+  const syncSupport = async () => {
+    const currentStatus = supportClient.status();
+    if (supportSyncBusy || !currentStatus.connected) return;
+    supportSyncBusy = true;
+    try {
+      if (!currentStatus.consent) {
+        if (currentStatus.revokePending) await supportClient.retryRevocation();
+        return;
+      }
+      await supportClient.registerInstallation();
+      await supportClient.flushUsage();
+      await supportClient.pollActions(handleSupportAction);
+      supportSyncError = '';
+    } catch (error) {
+      const message = String(error && error.message || 'Support sync failed.');
+      if (message !== supportSyncError) logCrash('support-sync', error);
+      supportSyncError = message;
+    } finally { supportSyncBusy = false; }
+  };
+  setTimeout(syncSupport, 12000);
+  setInterval(syncSupport, 60000);
 });
