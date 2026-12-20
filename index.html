@@ -71,6 +71,11 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 #island.app{--tint:color-mix(in srgb,var(--app) 36%,#000)}
 /* resting pill */
 #rest{display:flex;align-items:center;justify-content:center;gap:9px;height:100%;padding:0 12px;white-space:nowrap;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+#voiceChip{display:none;align-items:center;flex:none;height:20px;pointer-events:none}
+#voiceChip img{width:20px;height:20px;flex:none;margin-left:-6px;border:1.5px solid var(--bg);border-radius:50%;object-fit:cover}
+#voiceChip img:first-child{margin-left:0}
+#voiceChip img.speaking{outline:1.5px solid #747fff;outline-offset:0}
+#island.voice-chip #voiceChip{display:flex}
 #full,.open #rest{display:none}.open #full{display:block}
 .slot{overflow:hidden;text-overflow:ellipsis;color:#fff;transition:color .4s}#L{text-align:right}#R{text-align:left}
 #mini{flex:none;cursor:pointer;animation:fin .4s ease both}#island.noeyes #mini{display:none}
@@ -106,7 +111,7 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 [data-theme="light"] #menuBox button{color:#1d293b;background:transparent}
 [data-theme="light"] #menuBox button:hover{background:#edf2f9}
 [data-theme="light"] #menuBox .q{color:#b42335}
-#body{padding:6px 16px 4px}#pin{max-height:278px;overflow:auto;padding:2px 0}#pin:has(.media-head){overflow:hidden}
+#body{padding:6px 16px 4px}#pin{max-height:278px;overflow:auto;padding:2px 0}#pin:has(.media-head){overflow:hidden}#pin:has(.discord-panel){max-height:none;overflow:visible}
 ::-webkit-scrollbar{width:6px;height:0}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.14);border-radius:3px}
 #nav{display:flex;gap:2px;padding:6px 14px 12px;overflow-x:auto;justify-content:safe center;scrollbar-width:none}#nav::-webkit-scrollbar{display:none}#nav .nv{flex:0 0 auto}
 .nv{height:32px;min-width:32px;padding:0 8px;border-radius:16px;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;color:rgba(255,255,255,.6);flex:none}
@@ -146,6 +151,9 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 .tile span{max-width:100%;line-height:1.15;display:-webkit-box;-webkit-line-clamp:2;line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-align:center}
 .zones{display:flex;flex-wrap:wrap;gap:8px}.zone{flex:1 1 100px;border:1.5px dashed rgba(255,255,255,.2);border-radius:14px;padding:12px;font-size:12px;text-align:center;transition:.15s}.zone.over{border-color:#fff;background:rgba(255,255,255,.08)}
 .ev{display:flex;gap:12px;padding:6px 0;border-bottom:1px solid rgba(255,255,255,.07);font-size:12.5px}.ev b{flex:none;width:84px}.ev span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.discord-panel{display:grid;gap:9px}.discord-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.08)}.discord-head>div{min-width:0}.discord-head b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.discord-head small{display:block;margin-top:3px;color:var(--dim);font-size:10px}.discord-count{flex:none;padding:4px 8px;border:1px solid rgba(88,101,242,.42);border-radius:11px;background:rgba(88,101,242,.12);color:#c7cbff;font-size:10px}
+.discord-roster{max-height:none;overflow:visible;padding:2px 9px;border-radius:13px;background:rgba(255,255,255,.045)}.discord-member{display:flex;align-items:center;gap:9px;min-height:40px;border-bottom:1px solid rgba(255,255,255,.065)}.discord-member:last-child{border-bottom:0}.discord-avatar{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:50%;background:#293044;color:#e3e5ff;font-size:10px;font-weight:700;object-fit:cover}.discord-member.speaking .discord-avatar{outline:2px solid #747fff;outline-offset:1px}.discord-member-copy{flex:1;min-width:0}.discord-member-copy b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}.discord-member-copy small{display:block;margin-top:2px;color:var(--dim);font-size:9.5px}.discord-member.speaking .discord-member-copy small{color:#bfc4ff}.discord-control[aria-pressed="true"]{background:rgba(88,101,242,.26);color:#e0e2ff}.discord-note{color:var(--dim);font-size:9.5px;line-height:1.35}
+[data-theme="light"] .discord-count{color:#3942a8;border-color:#5865f255}.discord-roster{background:rgba(255,255,255,.045)}[data-theme="light"] .discord-roster{background:rgba(25,38,58,.045)}[data-theme="light"] .discord-avatar{background:#e5e9fb;color:#323a88}[data-theme="light"] .discord-member.speaking .discord-member-copy small{color:#3942a8}
 .media-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.media-head .media-title{font-size:11px;color:var(--dim)}#mediaPlayer{max-width:170px;height:27px;padding:0 9px;border:0;border-radius:14px;background:color-mix(in srgb,var(--media-accent,#705c58) 32%,#27232a);color:var(--fg);font:600 11px "Segoe UI",sans-serif;outline:none}
 .mrow{display:flex;gap:12px;align-items:center}.mrow img,.mrow .noart{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:rgba(255,255,255,.08);display:grid;place-items:center}
 .mt{font-size:15px;font-weight:700}.lyr{margin:10px 0 6px;min-height:66px;line-height:1.4}.lyr div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .3s}
@@ -501,6 +509,7 @@ svg{overflow:visible}.eye{fill:var(--c)}.hp,.xx{display:none;fill:none;stroke:va
       <rect class="eye" id="mA"/><rect class="eye" id="mB"/><path class="hp" d="M3 12Q9 3 15 12M19 12Q25 3 31 12"/><path class="xx" d="M4 3l10 10M14 3L4 13M20 3l10 10M30 3L20 13"/>
     </svg>
     <span id="R" class="slot"></span>
+    <div id="voiceChip" role="group" aria-label="Discord voice participants"></div>
     <div id="mus"><span id="mlogo"></span><div id="mtx"><div id="m1"></div><div id="m2"></div></div></div>
   </div>
   <div id="full">
@@ -544,6 +553,7 @@ let state = 'idle', look = 'idle', pend = 0, stTitle = '', stSub = '', tab = 'ho
 let snd = true, t0 = 0, idleT, leaveT, ctx, focusEnd = 0, fSel = 25, focusMin = 25, cx = 0, cy = 0, lastMove = performance.now(), dizzyUntil = 0;
 let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaScrubbing = false, mediaSeekBar = null, evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
 let voiceRecorder = null, voiceParts = [], voiceStream = null;
+let discordState = { connected: false, authorized: false, connecting: false, error: '', channel: null, users: [], voiceSettings: { mute: false, deaf: false } };
 let memoAudio = null, memoPlaying = '', currentOutput = 'default';
 function stopMemoAudio(){ if(memoAudio){memoAudio.pause();memoAudio.removeAttribute('src');memoAudio.load();memoAudio=null;} memoPlaying=''; }
 function voiceMsg(message){const el=$('#voiceStatus');if(el)el.textContent=message;}
@@ -695,7 +705,8 @@ function layout() {
   const I = S.island, o = !gameMode && ((I.open === 'click' ? pinned : hover) || dragging || state === 'ask' || typing());
   if (o !== wasOpen) { wasOpen = o; if (!o) { tab = 'home'; pinned=false; flushNotes(); menuOff(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); nib.focusable(false); } paintPin(); }
   const mus = !o && state === 'idle' && !focusEnd && I.music !== false && playing();
-  isl.className = [o && 'open', mus && 'mus', (I.style === 'float' || (posInfo.free && !posInfo.attached)) && 'float', posInfo.up && 'up', moving && 'moving', S.island.lock && 'locked', I.eyes === false && 'noeyes', o && tab !== 'home' && 'app'].filter(Boolean).join(' ');
+  const showDiscordChip = !o && !mus && S.discordRpc?.showAvatarChip === true && $('#voiceChip').childElementCount > 0;
+  isl.className = [o && 'open', mus && 'mus', showDiscordChip && 'voice-chip', (I.style === 'float' || (posInfo.free && !posInfo.attached)) && 'float', posInfo.up && 'up', moving && 'moving', S.island.lock && 'locked', I.eyes === false && 'noeyes', o && tab !== 'home' && 'app'].filter(Boolean).join(' ');
   paintSeasonEffects(S.weather?.last?.season, S.weather?.last?.mode);
   if (o && tab !== 'home') isl.style.setProperty('--app', appColor(tab));
   if (!o && !mus) {
@@ -704,11 +715,12 @@ function layout() {
     $('#L').title = I.left === 'market' ? 'Favorite market price' : I.left === 'dayProgress' ? `${dayElapsedPercent()}% of today's local day has elapsed` : '';
     $('#R').title = eyeQuote || I.right === 'market' ? 'Favorite market price' : I.right === 'dayProgress' ? `${dayElapsedPercent()}% of today's local day has elapsed` : '';
     const sw = Math.max(L.length, state === 'idle' ? R.length : 0) * 7.4;
-    const w = Math.max(92, 24 + (I.eyes === false ? 0 : 42) + (L || R ? 2 * 9 : 0) + (state === 'idle' ? 2 * sw : (R ? 9 + R.length * 7.4 : 0)));
+    const chipWidth = showDiscordChip ? $('#voiceChip').offsetWidth + 9 : 0;
+    const w = Math.max(92, 24 + (I.eyes === false ? 0 : 42) + (L || R ? 2 * 9 : 0) + (state === 'idle' ? 2 * sw : (R ? 9 + R.length * 7.4 : 0)) + chipWidth);
     $('#L').style.width = state === 'idle' && (L || R) ? sw + 'px' : '0'; $('#R').style.width = state === 'idle' && (L || R) ? sw + 'px' : '';
     isl.style.width = w + 'px'; isl.style.marginLeft = -w / 2 + 'px';
   } else { isl.style.width = ''; isl.style.marginLeft = ''; }
-  if (o) fit(); else isl.style.height = '';
+  if (o) fit(); else { isl.style.height = ''; pin.style.maxHeight = ''; pin.style.overflow = ''; requestOverlayHeight(400); }
   // Report the real island rectangle so the main process can recover hit-testing
   // independently of renderer mousemove events (including after fullscreen games).
   const hit = isl.getBoundingClientRect();
@@ -717,8 +729,47 @@ function layout() {
     layout.lastHit=nextHit; nib.setHitbox(nextHit);
   }
 }
-const fit = () => { if (wasOpen) isl.style.height = Math.min(Math.round(380 / (+getComputedStyle(root).getPropertyValue('--z') || 1)), full.offsetHeight) + 'px'; };
+let overlayHeightLimit = 400, requestedOverlayHeight = 400, discordNaturalHeight = 0;
+function requestOverlayHeight(height) {
+  const next = Math.max(400, Math.ceil(height));
+  if (next === requestedOverlayHeight) return;
+  requestedOverlayHeight = next;
+  nib.setOverlayHeight(next);
+}
+const fit = () => {
+  if (!wasOpen) return;
+  const zoom = +getComputedStyle(root).getPropertyValue('--z') || 1;
+  if (tab !== 'discord') {
+    discordNaturalHeight = 0;
+    pin.style.maxHeight = '';
+    pin.style.overflow = '';
+    isl.style.height = Math.min(Math.round(380 / zoom), full.offsetHeight) + 'px';
+    requestOverlayHeight(400);
+    return;
+  }
+  if (!pin.style.maxHeight) {
+    pin.style.overflow = 'visible';
+    discordNaturalHeight = full.offsetHeight;
+  }
+  const naturalHeight = discordNaturalHeight || full.offsetHeight, desiredHeight = Math.max(400, Math.ceil(naturalHeight * zoom));
+  requestOverlayHeight(desiredHeight);
+  const visibleHeight = Math.min(naturalHeight, overlayHeightLimit / zoom);
+  isl.style.height = visibleHeight + 'px';
+  if (visibleHeight + 1 < naturalHeight) {
+    const chromeHeight = $('#hdr').offsetHeight + $('#nav').offsetHeight + 10;
+    pin.style.maxHeight = Math.max(80, visibleHeight - chromeHeight) + 'px';
+    pin.style.overflow = 'auto';
+  } else {
+    pin.style.maxHeight = 'none';
+    pin.style.overflow = 'visible';
+  }
+};
 new ResizeObserver(fit).observe(full);
+nib.onOverlayHeight(height => {
+  if (!Number.isFinite(height) || height < 400) return;
+  overlayHeightLimit = height;
+  fit();
+});
 // Update main-process hitbox after width/height animations settle.
 ['transitionend','transitioncancel'].forEach(ev=>isl.addEventListener(ev,()=>{const r=isl.getBoundingClientRect();nib.setHitbox({left:r.left,top:r.top,width:r.width,height:r.height});}));
 const appColor = t => t === 'focus' ? tier(focusEnd ? focusMin : fSel)[2] : APPCOL[t] || '#8b93a7';
@@ -779,7 +830,14 @@ const TILES = {
   files: () => tile('files', '#f5b942', `<span class="tic">${ico('folder', 20)}</span><div class="tb">Drop files<small>to sort them</small></div>`),
   calendar: () => { const e = evs.find(e => e.end > Date.now()); return tile('calendar', '#9fc28f', `<span class="tic"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="16" rx="3"/><path d="M7.5 3v4M16.5 3v4M4 9.5h16M8 13h3M8 16h3"/></svg></span><div class="tb">${e ? esc(e.title.slice(0, 28)) : 'Add an event'}<small>${e ? new Date(e.t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }) : 'Open calendar'}</small></div>`); },
   apps: () => tile('apps', '#8b93a7', `<span class="tic">${ico('apps', 20)}</span><div class="tb">Apps<small>${appList().length} ready</small></div>`),
-  discord: () => tile('discord', '#5865F2', `<span class="tic">${ico('discord', 20)}</span><div class="tb">Discord<small>Mute and deafen controls</small></div>`),
+  discord: () => {
+    const channel = discordState.channel;
+    const talking = discordState.users.filter(user => user.speaking).length;
+    const subtitle = discordState.authorized
+      ? channel ? `${talking ? `${talking} talking · ` : ''}${discordState.users.length} here` : 'Not in a voice channel'
+      : discordState.connecting ? 'Connecting…' : 'Connect your account';
+    return tile('discord', '#5865F2', `<span class="tic">${ico('discord', 20)}</span><div class="tb">${channel ? esc(channel.name) : 'Discord'}<small>${esc(subtitle)}</small></div>`);
+  },
   chat: () => tile('chat', '#e6cf72', `<span class="tic">${ico('chat', 20)}</span><div class="tb">Ask ${esc(NAME())}<small>anything</small></div>`),
   coffee: () => { const cur = !coffee.on ? 0 : coffee.until < 0 ? -1 : 1; return `<div class="tb" style="font-size:16px;margin-bottom:8px">${coffee.on ? 'Keeping your PC awake' : 'Your PC sleeps normally'}</div><div class="row">${[['Off', 0], ['30 min', 30], ['1 hour', 60], ['2 hours', 120], ['Always', -1]].map(([n, m]) => `<button class="s ${m === cur && m <= 0 ? 'pri' : ''}" data-a="cof" data-m="${m}">${n}</button>`).join('')}</div>`; },
   sys: () => tile('sys', '#7aa2ff', `<span class="tic">${ico('sys', 20)}</span><div class="tb">GPU ${sys.temp == null ? 'N/A' : sys.temp+'°C'}<small>${sys.load == null ? 'Usage N/A' : sys.load+'% usage'} · CPU ${sys.cpu}% · RAM ${sys.ram}%</small></div>`),
@@ -944,7 +1002,42 @@ const TPL = {
   calendar: () => `<div id="cal"></div>`,
   files: () => `<div class="zones"><div class="zone" data-zone="type"><b>Sort by type</b><div class="muted">Images, Documents...</div></div>${(S.zones || []).slice(0, 5).map((z, i) => `<div class="zone" data-zone="${i}"><b>${esc(z.name)}</b><div class="muted">drop here</div></div>`).join('')}</div><div class="row" style="margin-top:10px"><button class="s" data-a="tidy">Tidy Downloads</button><button class="s" data-a="undo">Undo last</button><button class="s" data-a="settings">Zones...</button></div><div id="fm" class="muted" style="margin-top:8px">Drag files onto a zone.</div>`,
   apps: () => { const l = appList(); return l.length ? `<div class="grid">${l.map(a => `<button class="tile" data-a="launch" data-t="${esc(a.target)}">${tileIcon(a)}<span>${esc(a.name)}</span></button>`).join('')}</div>` : '<div class="muted">Pick apps in Settings.</div>'; },
-  discord: () => `<div class="row"><button class="pri s" data-a="discord" data-k="mute">Mute</button><button class="pri s" data-a="discord" data-k="deafen">Deafen</button><button class="s" data-a="launch" data-t="discord:">Open Discord</button></div><p class="muted">Mute and deafen use your configured Discord keybinds. Voice participant lists require a bot token, so Nib does not connect to Discord for them.</p>`,
+  discord: () => {
+    const d = discordState;
+    const users = d.users.slice().sort((a, b) => Number(b.speaking) - Number(a.speaking) || a.nick.localeCompare(b.nick));
+    const avatar = user => user.avatar && /^\d{15,22}$/.test(user.id)
+      ? `https://cdn.discordapp.com/avatars/${encodeURIComponent(user.id)}/${encodeURIComponent(user.avatar)}.png?size=64`
+      : '';
+    const roster = users.length
+      ? `<div class="discord-roster">${users.map(user => {
+        const image = avatar(user);
+        const initial = esc((user.nick || user.username || '?').slice(0, 1).toUpperCase());
+        const avatarMarkup = image
+          ? `<img class="discord-avatar" src="${image}" alt="" loading="lazy">`
+          : `<span class="discord-avatar" aria-hidden="true">${initial}</span>`;
+        const flags = [(user.mute || user.selfMute) && 'muted', (user.deaf || user.selfDeaf) && 'deafened'].filter(Boolean).join(' · ');
+        return `<div class="discord-member ${user.speaking ? 'speaking' : ''}">${avatarMarkup}<div class="discord-member-copy"><b>${esc(user.nick || user.username)}</b><small>${user.speaking ? 'Speaking' : flags || 'In voice'}</small></div></div>`;
+      }).join('')}</div>`
+      : `<div class="discord-roster"><div class="muted">${d.authorized && d.channel ? 'No participants are visible yet.' : d.authorized ? 'Join a voice channel in Discord to see its members.' : 'Connect Nib to your Discord desktop app to show voice activity.'}</div></div>`;
+    const channelTitle = d.channel ? esc(d.channel.name) : d.authorized ? 'Not in voice' : 'Discord voice';
+    const speaking = users.filter(user => user.speaking).length;
+    const activity = speaking ? `${speaking} ${speaking === 1 ? 'person' : 'people'} speaking` : 'No one speaking';
+    const subline = d.authorized
+      ? d.channel ? activity : 'Join a voice channel in Discord to see activity.'
+      : d.connecting ? 'Waiting for Discord authorization…' : d.connected ? 'Discord is open; authorize Nib to continue.' : 'Connect to your official Discord desktop app';
+    const memberBadge = d.authorized && d.channel ? `<span class="discord-count">${users.length} here</span>` : '';
+    const mic = d.voiceSettings.mute, deaf = d.voiceSettings.deaf;
+    return `<section class="discord-panel">
+      <header class="discord-head"><div><b>${channelTitle}</b><small>${esc(subline)}</small></div>${memberBadge}</header>
+      ${d.error ? `<div class="vm-error" role="status">${esc(d.error)}</div>` : ''}
+      ${roster}
+      <div class="discord-actions">
+        ${d.authorized ? `<button class="s discord-control" data-a="discordToggle" data-k="mute" aria-pressed="${mic}">${mic ? 'Unmute mic' : 'Mute mic'}</button><button class="s discord-control" data-a="discordToggle" data-k="deaf" aria-pressed="${deaf}">${deaf ? 'Undeafen' : 'Deafen'}</button>` : `<button class="s pri" data-a="discordConnect" ${d.connecting ? 'disabled' : ''}>${d.connecting ? 'Connecting…' : 'Connect Discord'}</button><button class="s" data-a="discordSettings">Set up</button>`}
+        <button class="s discord-open" data-a="launch" data-t="discord:">Open Discord</button>
+      </div>
+      <div class="discord-note">Voice settings may return to their previous state when Nib disconnects.</div>
+    </section>`;
+  },
   chat: () => `<div id="clog"></div><input id="inp" autocomplete="off" spellcheck="false">`,
   notes: () => `<div class="ntabs" id="ntabs"></div><textarea id="ntxt" spellcheck="false" placeholder="Write something..."></textarea><div class="row" style="margin-top:8px"><button class="s" data-a="nnew">New note</button><button class="s" data-a="ndel">Delete note</button></div>`,
   clip: () => clips.length ? clips.map((c,i)=>`<div class="row" style="align-items:center"><input type="checkbox" class="clip-select" data-i="${i}"><button class="clip" data-a="cpy" data-i="${i}">${esc(c.replace(/\s+/g,' ').slice(0,90))}</button></div>`).join('') + `<div class="row"><button class="s" data-a="clipRemove">Remove selected</button><button class="s" data-a="clipExport">Export selected</button><button class="s" data-a="cclear">Clear all</button></div>` : '<div class="muted">No clipboard items. Kept in memory only.</div>',
@@ -960,6 +1053,7 @@ const TPL = {
 };
 function paintPin() {
   if (!wasOpen) return;
+  pin.style.maxHeight = ''; pin.style.overflow = '';
   buildChrome(); pin.classList.toggle('nib-home', tab === 'home'); pin.innerHTML = TPL[tab] ? TPL[tab]() : pluginWidgets().some(p=>p.id===tab) ? pluginPanel(tab) : TPL.home();
   if (tab === 'home') pin.scrollTop = 0;
   if (pluginWidgets().some(p=>p.id===tab)) loadPluginPanel(tab).catch(e=>{const host=$('.plugin-frame');if(host)host.textContent='Plugin failed to load: '+e.message;});
@@ -1204,7 +1298,20 @@ const ACT = {
   tab: d => { menuOff(); openTab(d.t); }, weatherRefresh: () => { weatherRetryAt = 0; refreshWeather(true); }, menu: () => $('#menuBox').classList.toggle('on'), resetpos: () => { menuOff(); nib.resetPos(); }, pinpos: () => { nib.setSettings({ island: { ...S.island, lock: !S.island.lock } }); }, fold: () => { clearTimeout(leaveT); menuOff(); pinned = false; hover = false; if(document.activeElement?.blur)document.activeElement.blur(); layout(); }, calendarOpen: () => nib.openCalendar(),
   whatsnew: () => { menuOff(); selectedRelease=NIB_RELEASE; openTab('whatsnew'); }, releaseSelect: d => { selectedRelease=d.v; paintPin(); }, whatsnewDone: () => { markReleaseSeen(); openTab('home'); },
   update: async () => { menuOff(); try { const r=await nib.checkUpdates(); if(r && !r.ok) alert(r.message||'Update check unavailable'); } catch(e){alert('Update check failed: '+e.message);} },
-  quit: () => nib.quit(), settings: () => { menuOff(); nib.openSettings(); }, launch: d => nib.launch(d.t), discord: d => nib.discord(d.k), key: d => nib.key(d.k),
+  quit: () => nib.quit(), settings: () => { menuOff(); nib.openSettings(); }, launch: d => nib.launch(d.t), key: d => nib.key(d.k),
+  discordConnect: async () => {
+    try { const result = await nib.discordConnect(); if (result.status) updateDiscordStatus(result.status); }
+    catch (error) { alert(error.message || 'Discord connection failed.'); }
+  },
+  discordSettings: () => { menuOff(); nib.openSettings(); },
+  discordToggle: async d => {
+    const key = d.k, current = discordState.voiceSettings[key];
+    if (!['mute', 'deaf'].includes(key) || typeof current !== 'boolean') return;
+    try {
+      const result = await nib.discordSetVoice(key, !current);
+      if (result.status) updateDiscordStatus(result.status);
+    } catch (error) { alert(error.message || 'Discord voice setting could not be changed.'); }
+  },
   mctl: async d => { await nib.music(d.k); setTimeout(() => { if (!pollBusy) pollNP2(); }, 500); },
   tidy: async () => fm(await nib.tidy()), undo: async () => fm(await nib.undo()),
   fmin: d => setSel(+d.m), fstart: () => { focusMin = fSel; focusEnd = Date.now() + focusMin * 60000; paintPin(); layout(); }, fstop: () => { focusEnd = 0; paintPin(); layout(); }, fadd: () => { focusEnd += 5 * 60000; focusMin += 5; paintPin(); },
@@ -1380,6 +1487,39 @@ nib.on(e => {
   else if (e.type === 'notify') { set('ask', 'Needs you', e.message || ''); play('ask'); }
   else if (e.type === 'stop') { set('done', 'Done', t0 ? 'Took ' + fmt(Math.round((Date.now() - t0) / 1000)) : ''); play('done'); idleT = setTimeout(goIdle, 7000); }
 });
+function updateDiscordStatus(status) {
+  if (!status || typeof status !== 'object') return;
+  discordState = {
+    ...discordState,
+    ...status,
+    channel: status.channel || null,
+    users: Array.isArray(status.users) ? status.users : [],
+    voiceSettings: { mute: !!status.voiceSettings?.mute, deaf: !!status.voiceSettings?.deaf }
+  };
+  paintDiscordChip();
+  if (wasOpen && (tab === 'home' || tab === 'discord')) paintPin();
+  layout();
+}
+function paintDiscordChip() {
+  const chip = $('#voiceChip');
+  if (!chip) return;
+  const users = S.discordRpc?.showAvatarChip === true && discordState.authorized && discordState.channel
+    ? discordState.users
+      .filter(user => /^\d{15,22}$/.test(user.id) && /^[A-Za-z0-9_]{1,64}$/.test(user.avatar || ''))
+      .sort((a, b) => Number(b.speaking) - Number(a.speaking) || a.nick.localeCompare(b.nick))
+      .slice(0, Math.max(1, Math.min(8, Math.round(Number(S.discordRpc.avatarCount) || 4))))
+    : [];
+  chip.replaceChildren(...users.map(user => {
+    const image = document.createElement('img');
+    image.src = `https://cdn.discordapp.com/avatars/${encodeURIComponent(user.id)}/${encodeURIComponent(user.avatar)}.png?size=64`;
+    image.alt = '';
+    image.draggable = false;
+    image.classList.toggle('speaking', user.speaking);
+    return image;
+  }));
+}
+nib.onDiscord(updateDiscordStatus);
+nib.discordStatus().then(updateDiscordStatus).catch(error => console.error('[Discord] Could not read status:', error));
 
 // ---------- clock, focus, calendar alerts
 function tick() {
@@ -1597,7 +1737,7 @@ function apply(s) {
   // Reset-position was removed from the simplified menu. Never access a missing element here.
   { const pb = $('#pinbtn'); pb.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>'; pb.classList.toggle('on', !!S.island.lock);
     pb.title = S.island.lock ? 'Pinned here. Click to unpin and move it' : 'Pin here. Drag the island anywhere, then click to lock it'; $('#hdr').title = S.island.lock ? '' : 'Drag to move'; }
-  pollCal(); pollSys(); if(S.weather?.enabled)refreshWeather(); wasOpen ? paintPin() : null; layout();
+  paintDiscordChip(); pollCal(); pollSys(); if(S.weather?.enabled)refreshWeather(); wasOpen ? paintPin() : null; layout();
 }
 nib.onSettings(apply);
 nib.onMarketUpdate(data => {

@@ -1,6 +1,6 @@
-const $ = s => document.querySelector(s); let S, C, page = 'apps', navQuery = '', dragEl = null, saveT, appleCalendarUnsubscribe = null;
+const $ = s => document.querySelector(s); let S, C, page = 'apps', navQuery = '', dragEl = null, saveT, appleCalendarUnsubscribe = null, discordUnsubscribe = null;
 const pageScroll = Object.create(null);
-const PAGES = [['apps', 'Apps', 'apps'], ['plugins', 'Plugins', 'folder'], ['appearance', 'Appearance', 'sliders'], ['cat', 'Cat', 'cat'], ['island', 'Island', 'sliders'], ['weather', 'Weather', 'weather'], ['music', 'Music', 'equalizer'], ['sounds', 'Sounds', 'chat'], ['launcher', 'Launcher', 'folder'], ['connect', 'Connections', 'claude'], ['general', 'General', 'sys']];
+const PAGES = [['apps', 'Apps', 'apps'], ['plugins', 'Plugins', 'folder'], ['appearance', 'Appearance', 'sliders'], ['cat', 'Cat', 'cat'], ['island', 'Island', 'sliders'], ['weather', 'Weather', 'weather'], ['music', 'Music', 'equalizer'], ['discord', 'Discord', 'discord'], ['sounds', 'Sounds', 'chat'], ['launcher', 'Launcher', 'folder'], ['connect', 'Connections', 'claude'], ['general', 'General', 'sys']];
 const MARKET_PAGE = ['dashboard', 'Market dashboard', 'currency'];
 const hasLiveMarketPlugin = () => (S?.plugins || []).some(plugin => plugin.marketplaceId === 'live-market-updater');
 const availablePages = () => hasLiveMarketPlugin() ? [...PAGES, MARKET_PAGE] : PAGES;
@@ -48,10 +48,10 @@ function nav() {
     ['Workspace', ['apps', 'plugins', ...(marketAvailable ? ['dashboard'] : []), 'launcher']],
     ['Appearance', ['appearance', 'island', 'cat', 'sounds']],
     ['Weather', ['weather']],
-    ['Integrations', ['music', 'connect']],
+    ['Integrations', ['music', 'discord', 'connect']],
     ['System', ['general']]
   ];
-  const terms = { apps: 'widgets tiles', plugins: 'extensions custom website web widget plugin', dashboard: 'market dashboard favorite crypto stock price buy sell alert notification island eyes home', appearance: 'dashboard theme light dark night appearance color', cat: 'cat companion personality fur eyes accessories pet sleep playful animation', launcher: 'custom apps shortcuts', island: 'size transparency', weather: 'live conditions forecast wind air quality pollution temperature uv day progress location privacy refresh', sounds: 'volume notification sound', music: 'spotify lyrics media', connect: 'apple calendar icloud public link discord claude', general: 'name files folders drop zones' };
+  const terms = { apps: 'widgets tiles', plugins: 'extensions custom website web widget plugin', dashboard: 'market dashboard favorite crypto stock price buy sell alert notification island eyes home', appearance: 'dashboard theme light dark night appearance color', cat: 'cat companion personality fur eyes accessories pet sleep playful animation', launcher: 'custom apps shortcuts', island: 'size transparency', weather: 'live conditions forecast wind air quality pollution temperature uv day progress location privacy refresh', sounds: 'volume notification sound', music: 'spotify lyrics media', discord: 'discord voice participants microphone mute deafen account', connect: 'apple calendar icloud public link claude', general: 'name files folders drop zones' };
   const byId = new Map(availablePages().map(item => [item[0], item]));
   const groupMarkup = groups.map(([label, ids]) => `<section class="nav-group" role="group" aria-label="${label}"><div class="nav-label">${label}</div>${ids.map(id => {
     const [key, name, icon] = byId.get(id);
@@ -102,7 +102,7 @@ function applyDashboardTheme() {
   const picker = $('.dashboard-accent-picker');
   if (picker && !hasCustomAccent) picker.value = fallback;
 }
-function show() { if (appleCalendarUnsubscribe) { appleCalendarUnsubscribe(); appleCalendarUnsubscribe = null; } applyDashboardTheme(); nav(); const m = $('#main'); m.innerHTML = ''; PG[page]().forEach(n => m.appendChild(n)); m.scrollTop = pageScroll[page] || 0; if (page === 'dashboard') updateMarketPriceLabels(); }
+function show() { if (appleCalendarUnsubscribe) { appleCalendarUnsubscribe(); appleCalendarUnsubscribe = null; } if (discordUnsubscribe) { discordUnsubscribe(); discordUnsubscribe = null; } applyDashboardTheme(); nav(); const m = $('#main'); m.innerHTML = ''; PG[page]().forEach(n => m.appendChild(n)); m.scrollTop = pageScroll[page] || 0; if (page === 'dashboard') updateMarketPriceLabels(); }
 function updateMarketPriceLabels() {
   $('#main').querySelectorAll('.market-pref').forEach(entry => {
     const key = entry.dataset.key, match = /^(crypto|stock):([A-Z][A-Z0-9.-]{0,9})$/.exec(key || '');
@@ -854,14 +854,72 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
     return [...head('Launcher', 'The apps in your island. Drag to reorder.'), list, mk('h3', '', 'Add a built-in app'), chips, mk('div', '', ''), add,
       mk('div', 'hint', 'Your own app: a program path, a website, an app link like spotify:, or a command like notepad. A logo is optional. If you skip it, the program\'s own icon is used when it can be found.')];
   },
+  discord() {
+    const discordSetup = (() => {
+      S.discordRpc = S.discordRpc || { clientId: '', redirectUri: '', showAvatarChip: false, avatarCount: 4 };
+      const clientId = txt(() => S.discordRpc.clientId, value => S.discordRpc.clientId = value, 'Discord application Client ID', '260px');
+      const redirectUri = txt(() => S.discordRpc.redirectUri, value => S.discordRpc.redirectUri = value, 'Registered redirect URI', '260px');
+      const avatarChipToggle = tog(() => S.discordRpc.showAvatarChip === true, value => { S.discordRpc.showAvatarChip = value; });
+      const avatarCount = rng(1, 8, 1, () => S.discordRpc.avatarCount || 4, value => { S.discordRpc.avatarCount = value; }, value => `${value} photos`);
+      const message = mk('div', 'hint', 'Not connected to Discord.');
+      const connect = mk('button', 'btn', 'Connect Discord');
+      const disconnect = mk('button', 'btn', 'Disconnect Discord');
+      const buttons = mk('div', 'r'); buttons.append(connect, disconnect);
+      const paintDiscord = status => {
+        message.textContent = status.error || (status.authorized
+          ? status.channel ? `Connected to ${status.channel.name} · ${status.users.length} here` : 'Connected. Join a voice channel in Discord to see activity.'
+          : status.connecting ? 'Connecting to Discord…' : status.connected ? 'Discord is open. Authorize Nib to continue.' : 'Not connected to Discord.');
+        connect.disabled = !!status.connecting || !!status.authorized;
+        connect.textContent = status.connecting ? 'Waiting for Discord…' : status.authorized ? 'Connected to Discord' : 'Connect Discord';
+        disconnect.disabled = !!status.connecting;
+        disconnect.hidden = !status.authorized;
+        clientId.disabled = !!status.connecting || !!status.authorized;
+        redirectUri.disabled = !!status.connecting || !!status.authorized;
+      };
+      connect.onclick = async () => {
+        S.discordRpc = { ...S.discordRpc, clientId: clientId.value.trim(), redirectUri: redirectUri.value.trim() };
+        clearTimeout(saveT);
+        connect.disabled = true;
+        message.textContent = 'Opening Discord authorization…';
+        try {
+          await nib.setSettings(S);
+          const result = await nib.discordConnect();
+          paintDiscord(result.status || await nib.discordStatus());
+          if (!result.ok) message.textContent = result.error || 'Discord connection failed.';
+        } catch (error) {
+          message.textContent = error.message || 'Discord connection failed.';
+        } finally {
+          try { paintDiscord(await nib.discordStatus()); }
+          catch { connect.disabled = false; }
+        }
+      };
+      disconnect.onclick = async () => {
+        disconnect.disabled = true;
+        try { paintDiscord(await nib.discordDisconnect()); }
+        catch (error) { message.textContent = error.message || 'Discord connection could not be removed.'; }
+        finally { disconnect.disabled = false; }
+      };
+      discordUnsubscribe = nib.onDiscord(paintDiscord);
+      nib.discordStatus().then(paintDiscord).catch(error => { message.textContent = error.message; });
+      return [
+        row('Application Client ID', 'Copy the Application ID from your app in the Discord Developer Portal.', clientId),
+        row('Redirect URI', 'Enter the exact redirect URI registered in your Discord app’s OAuth2 settings.', redirectUri),
+        row('Show voice avatars in the notch', 'Show profile pictures only while connected to a voice channel.', avatarChipToggle),
+        row('Participant photos', 'Maximum number of profile pictures to show in the notch.', avatarCount),
+        buttons,
+        message,
+        mk('div', 'hint', 'Setup: create an app in the Discord Developer Portal, copy its Application ID, register a redirect URI in OAuth2 settings, and add your Discord account to the app’s approved testers. Enter the ID and exact URI above, keep the Discord desktop app open on this PC, then choose Connect Discord and approve Nib. No bot or hosting is needed.'),
+        mk('div', 'hint', 'Disconnecting here clears Nib’s saved authorization but does not revoke app access; revoke it separately in Discord’s Authorized Apps. Discord may restore voice settings when Nib disconnects.')
+      ];
+    })();
+    return [...head('Discord', 'Voice activity and mic controls'), card(discordSetup)];
+  },
   connect() {
     const cl = mk('div', 'rt', '<b>Claude Code</b><small id="cls">Checking...</small>'), cb = mk('button', 'btn', '...'), top = mk('div', 'r'); top.append(cl, cb);
     const paint = s => { $('#cls').textContent = s.connected ? 'Connected. The eyes show what Claude is doing.' : 'Not connected'; cb.textContent = s.connected ? 'Disconnect' : 'Connect'; cb.onclick = async () => paint(await nib.claudeSet({ connect: !s.connected })); };
     setTimeout(async () => paint(await nib.claude()), 0);
-    return [...head('Connections', 'Calendar, Discord and Claude Code'),
+    return [...head('Connections', 'Calendar and Claude Code'),
       appleCalendarPanel(), googleCalendarPanel(),
-      mk('h3', '', 'Discord'), card([row('Mute hotkey', 'Click Record and press the keys, combinations work. Add Toggle Mute in Discord > Keybinds with the same keys', keyrec(() => S.discord.mute, v => S.discord.mute = v, 'Ctrl+Shift+M')), row('Deafen hotkey', 'Click Record and press the keys. Add Toggle Deafen in Discord > Keybinds with the same keys', keyrec(() => S.discord.deafen, v => S.discord.deafen = v, 'Ctrl+Shift+D'))]),
-      mk('div', 'hint', 'No Discord bot token is used or stored. Discord does not expose voice-channel participants through its local desktop connection, so Nib keeps the mute/deafen hotkeys but does not show participant lists, join alerts, or avatars.'),
       mk('h3', '', 'Claude Code'), card([top])];
   },
   general() {
@@ -886,4 +944,4 @@ nib.onMarketUpdate(latest => {
   S.marketDashboard = { ...S.marketDashboard, latest };
   if (page === 'dashboard') updateMarketPriceLabels();
 });
-nib.getSettings().then(r => { S = r.settings; C = r.catalog; S.island = S.island || {}; S.sounds = S.sounds || {}; S.discord = S.discord || {}; show(); });
+nib.getSettings().then(r => { S = r.settings; C = r.catalog; S.island = S.island || {}; S.sounds = S.sounds || {}; S.discordRpc = S.discordRpc || { clientId: '', redirectUri: '', showAvatarChip: false, avatarCount: 4 }; show(); });

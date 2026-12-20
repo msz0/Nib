@@ -192,7 +192,7 @@ Lyrics are provided through LRCLIB when available.
 | 📁 Files | Organize files and Downloads |
 | 📅 Calendar | Upcoming events |
 | 🚀 Apps | Application launcher |
-| 🎮 Discord | Mute and deafen shortcuts |
+| 🎮 Discord | Live voice participants, speaking indicators, and mic/deafen controls |
 | 💬 Chat | Optional AI chat |
 | ☕ Coffee | Keep your PC awake |
 | 📊 System | Hardware monitoring |
@@ -201,6 +201,25 @@ Lyrics are provided through LRCLIB when available.
 | 🤖 Claude Code | Optional Claude Code integration |
 
 **Claude Code is optional.** Nib's main desktop features work independently.
+
+#### Discord voice activity and controls
+
+Nib connects to the official Discord desktop app running on the same PC. The Discord widget can show the current voice channel's members and speaking activity, and lets you mute or deafen your own account. This is a local RPC connection: you do not need a bot, bot token, or hosting.
+
+To connect:
+
+1. Install and open the Discord desktop app, then sign in.
+2. Create an application in the [Discord Developer Portal](https://discord.com/developers/applications). Copy its **Application ID** and register a redirect URI in the app's OAuth2 settings. Discord may require RPC access approval or that your account be added as an app tester.
+3. In Nib, open **Settings → Connections → Discord**. Enter the Application ID and the exact redirect URI you registered, then choose **Connect Discord** and approve the requested access in Discord.
+4. Open the Discord widget in Nib. Join a voice channel in Discord to see its participants and speaking indicators; use the buttons to mute or deafen.
+
+Enable **Show voice avatars in the notch** on the same Settings page and choose how many participant photos to show in the collapsed island.
+
+Nib stores its authorization token encrypted on your PC. **Disconnect Discord** clears Nib's saved authorization, but does not revoke the app in Discord; revoke it separately under Discord's **Authorized Apps**. Discord may restore voice settings when Nib disconnects.
+
+If Connect Discord returns `invalid_scope`, Discord has not enabled the required `rpc.voice.read` and `rpc.voice.write` scopes for your application. Add your account as an approved tester; if it still fails, request RPC voice-scope approval from Discord. Changing the redirect URI will not resolve this error.
+
+See Discord's [RPC documentation](https://docs.discord.com/developers/topics/rpc) for RPC access requirements and restrictions.
 
 ---
 
