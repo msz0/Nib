@@ -1,6 +1,6 @@
 const $ = s => document.querySelector(s); let S, C, page = 'apps', navQuery = '', dragEl = null, saveT, appleCalendarUnsubscribe = null, discordUnsubscribe = null;
 const pageScroll = Object.create(null);
-const PAGES = [['apps', 'Apps', 'apps'], ['plugins', 'Plugins', 'folder'], ['appearance', 'Appearance', 'sliders'], ['cat', 'Cat', 'cat'], ['island', 'Island', 'sliders'], ['weather', 'Weather', 'weather'], ['music', 'Music', 'equalizer'], ['sounds', 'Sounds', 'chat'], ['launcher', 'Launcher', 'folder'], ['connect', 'Connections', 'claude'], ['general', 'General', 'sys']];
+const PAGES = [['apps', 'Apps', 'apps'], ['plugins', 'Plugins', 'folder'], ['appearance', 'Appearance', 'sliders'], ['cat', 'Cat', 'cat'], ['island', 'Island', 'sliders'], ['weather', 'Weather', 'weather'], ['music', 'Music', 'equalizer'], ['discord', 'Discord', 'discord'], ['sounds', 'Sounds', 'chat'], ['launcher', 'Launcher', 'folder'], ['connect', 'Connections', 'claude'], ['general', 'General', 'sys']];
 const MARKET_PAGE = ['dashboard', 'Market dashboard', 'currency'];
 const hasLiveMarketPlugin = () => (S?.plugins || []).some(plugin => plugin.marketplaceId === 'live-market-updater');
 const availablePages = () => hasLiveMarketPlugin() ? [...PAGES, MARKET_PAGE] : PAGES;
@@ -48,10 +48,10 @@ function nav() {
     ['Workspace', ['apps', 'plugins', ...(marketAvailable ? ['dashboard'] : []), 'launcher']],
     ['Appearance', ['appearance', 'island', 'cat', 'sounds']],
     ['Weather', ['weather']],
-    ['Integrations', ['music', 'connect']],
+    ['Integrations', ['music', 'discord', 'connect']],
     ['System', ['general']]
   ];
-  const terms = { apps: 'widgets tiles', plugins: 'extensions custom website web widget plugin', dashboard: 'market dashboard favorite crypto stock price buy sell alert notification island eyes home', appearance: 'dashboard theme light dark night appearance color', cat: 'cat companion personality fur eyes accessories pet sleep playful animation', launcher: 'custom apps shortcuts', island: 'size transparency', weather: 'live conditions forecast wind air quality pollution temperature uv day progress location privacy refresh', sounds: 'volume notification sound', music: 'spotify lyrics media', connect: 'apple calendar icloud public link discord claude', general: 'name files folders drop zones' };
+  const terms = { apps: 'widgets tiles', plugins: 'extensions custom website web widget plugin', dashboard: 'market dashboard favorite crypto stock price buy sell alert notification island eyes home', appearance: 'dashboard theme light dark night appearance color', cat: 'cat companion personality fur eyes accessories pet sleep playful animation', launcher: 'custom apps shortcuts', island: 'size transparency', weather: 'live conditions forecast wind air quality pollution temperature uv day progress location privacy refresh', sounds: 'volume notification sound', music: 'spotify lyrics media', discord: 'discord voice participants microphone mute deafen account', connect: 'apple calendar icloud public link claude', general: 'name files folders drop zones' };
   const byId = new Map(availablePages().map(item => [item[0], item]));
   const groupMarkup = groups.map(([label, ids]) => `<section class="nav-group" role="group" aria-label="${label}"><div class="nav-label">${label}</div>${ids.map(id => {
     const [key, name, icon] = byId.get(id);
@@ -854,9 +854,7 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
     return [...head('Launcher', 'The apps in your island. Drag to reorder.'), list, mk('h3', '', 'Add a built-in app'), chips, mk('div', '', ''), add,
       mk('div', 'hint', 'Your own app: a program path, a website, an app link like spotify:, or a command like notepad. A logo is optional. If you skip it, the program\'s own icon is used when it can be found.')];
   },
-  connect() {
-    const cl = mk('div', 'rt', '<b>Claude Code</b><small id="cls">Checking...</small>'), cb = mk('button', 'btn', '...'), top = mk('div', 'r'); top.append(cl, cb);
-    const paint = s => { $('#cls').textContent = s.connected ? 'Connected. The eyes show what Claude is doing.' : 'Not connected'; cb.textContent = s.connected ? 'Disconnect' : 'Connect'; cb.onclick = async () => paint(await nib.claudeSet({ connect: !s.connected })); };
+  discord() {
     const discordSetup = (() => {
       S.discordRpc = S.discordRpc || { clientId: '', redirectUri: '', showAvatarChip: false, avatarCount: 4 };
       const clientId = txt(() => S.discordRpc.clientId, value => S.discordRpc.clientId = value, 'Discord application Client ID', '260px');
@@ -914,10 +912,14 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
         mk('div', 'hint', 'Disconnecting here clears Nib’s saved authorization but does not revoke app access; revoke it separately in Discord’s Authorized Apps. Discord may restore voice settings when Nib disconnects.')
       ];
     })();
+    return [...head('Discord', 'Voice activity and mic controls'), card(discordSetup)];
+  },
+  connect() {
+    const cl = mk('div', 'rt', '<b>Claude Code</b><small id="cls">Checking...</small>'), cb = mk('button', 'btn', '...'), top = mk('div', 'r'); top.append(cl, cb);
+    const paint = s => { $('#cls').textContent = s.connected ? 'Connected. The eyes show what Claude is doing.' : 'Not connected'; cb.textContent = s.connected ? 'Disconnect' : 'Connect'; cb.onclick = async () => paint(await nib.claudeSet({ connect: !s.connected })); };
     setTimeout(async () => paint(await nib.claude()), 0);
-    return [...head('Connections', 'Calendar, Discord and Claude Code'),
+    return [...head('Connections', 'Calendar and Claude Code'),
       appleCalendarPanel(), googleCalendarPanel(),
-      mk('h3', '', 'Discord'), card(discordSetup),
       mk('h3', '', 'Claude Code'), card([top])];
   },
   general() {
