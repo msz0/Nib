@@ -35,6 +35,8 @@ contextBridge.exposeInMainWorld('nib', {
   onRepairCheck: cb => ipc.on('nib:recheck-pointer', cb),
   onNativeHover: cb => ipc.on('nib:native-hover', (_, over) => cb(over)),
   setHitbox: b => ipc.send('nib:hitbox', b),
+  setOverlayHeight: height => ipc.send('nib:overlay-height', height),
+  onOverlayHeight: cb => ipc.on('nib:overlay-height', (_, height) => cb(height)),
   onCollapse: cb => ipc.on('nib:collapse', cb),
   onGameMode: cb => ipc.on('nib:game-mode', (_, enabled) => cb(!!enabled)),
   onForceOpen: cb => ipc.on('nib:force-open', cb),

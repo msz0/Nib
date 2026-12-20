@@ -49,7 +49,7 @@ const DEF = { v: 3, name: 'Nib', you: '', spotifyId: '', player: 'Spotify', yout
   gameModeAuto: false,
   sounds: { on: true, vol: .7, done: 'chime', ask: 'bell', focus: 'marimba', event: 'soft' },
   sortBase: '' };
-let win, sw, calendarWin, tray, server, spotify, googleCalendar, localCalendar, supportClient, discordRpcClient, discordRetryTimer, appleCalendarTimer, appleCalendarBusy = false, appleCalendarLoggedError = '', S = { ...DEF }, gateOn = true, history = [];
+let win, sw, calendarWin, tray, server, spotify, googleCalendar, localCalendar, supportClient, discordRpcClient, discordRetryTimer, appleCalendarTimer, appleCalendarBusy = false, appleCalendarLoggedError = '', S = { ...DEF }, gateOn = true, history = [], overlayHeight = H;
 
 const sfile = () => path.join(app.getPath('userData'), 'settings.json');
 const keyFile = () => path.join(app.getPath('userData'), 'key.bin');
@@ -112,9 +112,19 @@ let position, lastPosKey = '';
 const LOGIN_ARGS = ['--at-login'];   // lets Nib wait a few seconds for the desktop when Windows starts it
 const loginOn = () => app.getLoginItemSettings().openAtLogin || app.getLoginItemSettings({ args: LOGIN_ARGS }).openAtLogin;
 const setLogin = on => { app.setLoginItemSettings({ openAtLogin: false }); if (on) app.setLoginItemSettings({ openAtLogin: true, args: LOGIN_ARGS }); };
+const availableOverlayHeight = t => {
+  const point = { x: t.x + W / 2, y: t.up ? t.y + H : t.y };
+  const workArea = screen.getDisplayNearestPoint(point).workArea;
+  return Math.floor(t.up ? t.y + H - workArea.y : workArea.y + workArea.height - t.y);
+};
 const place = () => {
   if (!win || win.isDestroyed() || !position) return;
-  const t = position.target(); win.setBounds({ x: t.x, y: t.y, width: W, height: H });
+  const t = position.target();
+  const previousHeight = overlayHeight;
+  overlayHeight = Math.max(H, Math.min(overlayHeight, availableOverlayHeight(t)));
+  const y = t.up ? t.y - (overlayHeight - H) : t.y;
+  win.setBounds({ x: t.x, y, width: W, height: overlayHeight });
+  if (overlayHeight !== previousHeight && !win.webContents.isDestroyed()) win.webContents.send('nib:overlay-height', overlayHeight);
   const k = `${t.free}|${t.up}|${t.attached}`; if (k !== lastPosKey) { lastPosKey = k; win.webContents.send('pos', { free: t.free, up: t.up, attached: t.attached }); }
 };
 const run = fn => {
@@ -341,8 +351,8 @@ else app.whenReady().then(async () => {
   let screenSelectionActive = false;
   const keepAlive = (repaint) => {
     if (!win || win.isDestroyed() || screenSelectionActive) return;
-    const t = position.target(), c = win.getBounds();
-    if (c.width !== W || c.height !== H || Math.abs(c.x - t.x) > 1 || Math.abs(c.y - t.y) > 1) place();
+    const t = position.target(), c = win.getBounds(), y = t.up ? t.y - (overlayHeight - H) : t.y;
+    if (c.width !== W || c.height !== overlayHeight || Math.abs(c.x - t.x) > 1 || Math.abs(c.y - y) > 1) place();
     if (!win.isAlwaysOnTop()) win.setAlwaysOnTop(true, 'screen-saver');
     if (!win.isVisible() && !screenSelectionActive) win.showInactive();
     // Do not moveTop repeatedly: it steals focus from fullscreen games and capture tools.
@@ -401,10 +411,17 @@ else app.whenReady().then(async () => {
     ignoring = !!b;
     applyIgnore();
   });
+  ipcMain.on('nib:overlay-height', (e, requested) => {
+    if (!win || e.sender !== win.webContents || !Number.isFinite(requested)) return;
+    const t = position.target();
+    overlayHeight = Math.max(H, Math.min(Math.ceil(requested), availableOverlayHeight(t)));
+    place();
+    e.sender.send('nib:overlay-height', overlayHeight);
+  });
   ipcMain.on('nib:hitbox', (e, box) => {
     if (!win || e.sender !== win.webContents || !box) return;
     const {left,top,width,height} = box;
-    if ([left,top,width,height].every(Number.isFinite) && width >= 60 && width <= W && height >= 20 && height <= H)
+    if ([left,top,width,height].every(Number.isFinite) && width >= 60 && width <= W && height >= 20 && height <= overlayHeight)
       nativeHit = {left,top,width,height};
   });
   ipcMain.on('focusable', (e, b) => {
