@@ -906,7 +906,9 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
         row('Redirect URI', 'Enter the exact redirect URI registered in your Discord app’s OAuth2 settings.', redirectUri),
         buttons,
         message,
-        mk('div', 'hint', 'Create an app in the Discord Developer Portal, enter its Application ID and registered redirect URI above, then choose Connect Discord and approve Nib in Discord. Keep the official Discord desktop app open on this PC. RPC access may be limited to approved apps or their testers. No bot or bot token is needed. Forget connection removes Nib’s local token but does not revoke app access; revoke it separately in Discord’s Authorized Apps.')
+        mk('div', 'hint', 'Create an app in the Discord Developer Portal, enter its Application ID and registered redirect URI above, then choose Connect Discord and approve Nib in Discord. Keep the official Discord desktop app open on this PC. No bot or bot token is needed.'),
+        mk('div', 'hint', 'If Connect Discord shows “invalid_scope,” Discord has not enabled rpc.voice.read and rpc.voice.write for this app. Add your account as an approved tester; if the error remains, request RPC voice-scope approval from Discord. Changing the redirect URI will not fix this.'),
+        mk('div', 'hint', 'Forget connection removes Nib’s local token but does not revoke app access; revoke it separately in Discord’s Authorized Apps. Discord may restore voice settings when Nib disconnects.')
       ];
     })();
     setTimeout(async () => paint(await nib.claude()), 0);

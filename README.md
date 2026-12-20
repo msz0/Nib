@@ -215,6 +215,8 @@ To connect:
 
 Nib stores its authorization token encrypted on your PC. **Forget connection** removes Nib's local token, but does not revoke the app in Discord; revoke it separately under Discord's **Authorized Apps**. Discord may restore voice settings when Nib disconnects.
 
+If Connect Discord returns `invalid_scope`, Discord has not enabled the required `rpc.voice.read` and `rpc.voice.write` scopes for your application. Add your account as an approved tester; if it still fails, request RPC voice-scope approval from Discord. Changing the redirect URI will not resolve this error.
+
 See Discord's [RPC documentation](https://docs.discord.com/developers/topics/rpc) for RPC access requirements and restrictions.
 
 ---
