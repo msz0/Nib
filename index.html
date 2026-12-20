@@ -71,6 +71,11 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 #island.app{--tint:color-mix(in srgb,var(--app) 36%,#000)}
 /* resting pill */
 #rest{display:flex;align-items:center;justify-content:center;gap:9px;height:100%;padding:0 12px;white-space:nowrap;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+#voiceChip{display:none;align-items:center;flex:none;height:20px;pointer-events:none}
+#voiceChip img{width:20px;height:20px;flex:none;margin-left:-6px;border:1.5px solid var(--bg);border-radius:50%;object-fit:cover}
+#voiceChip img:first-child{margin-left:0}
+#voiceChip img.speaking{outline:1.5px solid #747fff;outline-offset:0}
+#island.voice-chip #voiceChip{display:flex}
 #full,.open #rest{display:none}.open #full{display:block}
 .slot{overflow:hidden;text-overflow:ellipsis;color:#fff;transition:color .4s}#L{text-align:right}#R{text-align:left}
 #mini{flex:none;cursor:pointer;animation:fin .4s ease both}#island.noeyes #mini{display:none}
@@ -504,6 +509,7 @@ svg{overflow:visible}.eye{fill:var(--c)}.hp,.xx{display:none;fill:none;stroke:va
       <rect class="eye" id="mA"/><rect class="eye" id="mB"/><path class="hp" d="M3 12Q9 3 15 12M19 12Q25 3 31 12"/><path class="xx" d="M4 3l10 10M14 3L4 13M20 3l10 10M30 3L20 13"/>
     </svg>
     <span id="R" class="slot"></span>
+    <div id="voiceChip" role="group" aria-label="Discord voice participants"></div>
     <div id="mus"><span id="mlogo"></span><div id="mtx"><div id="m1"></div><div id="m2"></div></div></div>
   </div>
   <div id="full">
@@ -699,7 +705,8 @@ function layout() {
   const I = S.island, o = !gameMode && ((I.open === 'click' ? pinned : hover) || dragging || state === 'ask' || typing());
   if (o !== wasOpen) { wasOpen = o; if (!o) { tab = 'home'; pinned=false; flushNotes(); menuOff(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); nib.focusable(false); } paintPin(); }
   const mus = !o && state === 'idle' && !focusEnd && I.music !== false && playing();
-  isl.className = [o && 'open', mus && 'mus', (I.style === 'float' || (posInfo.free && !posInfo.attached)) && 'float', posInfo.up && 'up', moving && 'moving', S.island.lock && 'locked', I.eyes === false && 'noeyes', o && tab !== 'home' && 'app'].filter(Boolean).join(' ');
+  const showDiscordChip = !o && !mus && S.discordRpc?.showAvatarChip === true && $('#voiceChip').childElementCount > 0;
+  isl.className = [o && 'open', mus && 'mus', showDiscordChip && 'voice-chip', (I.style === 'float' || (posInfo.free && !posInfo.attached)) && 'float', posInfo.up && 'up', moving && 'moving', S.island.lock && 'locked', I.eyes === false && 'noeyes', o && tab !== 'home' && 'app'].filter(Boolean).join(' ');
   paintSeasonEffects(S.weather?.last?.season, S.weather?.last?.mode);
   if (o && tab !== 'home') isl.style.setProperty('--app', appColor(tab));
   if (!o && !mus) {
@@ -708,7 +715,8 @@ function layout() {
     $('#L').title = I.left === 'market' ? 'Favorite market price' : I.left === 'dayProgress' ? `${dayElapsedPercent()}% of today's local day has elapsed` : '';
     $('#R').title = eyeQuote || I.right === 'market' ? 'Favorite market price' : I.right === 'dayProgress' ? `${dayElapsedPercent()}% of today's local day has elapsed` : '';
     const sw = Math.max(L.length, state === 'idle' ? R.length : 0) * 7.4;
-    const w = Math.max(92, 24 + (I.eyes === false ? 0 : 42) + (L || R ? 2 * 9 : 0) + (state === 'idle' ? 2 * sw : (R ? 9 + R.length * 7.4 : 0)));
+    const chipWidth = showDiscordChip ? $('#voiceChip').offsetWidth + 9 : 0;
+    const w = Math.max(92, 24 + (I.eyes === false ? 0 : 42) + (L || R ? 2 * 9 : 0) + (state === 'idle' ? 2 * sw : (R ? 9 + R.length * 7.4 : 0)) + chipWidth);
     $('#L').style.width = state === 'idle' && (L || R) ? sw + 'px' : '0'; $('#R').style.width = state === 'idle' && (L || R) ? sw + 'px' : '';
     isl.style.width = w + 'px'; isl.style.marginLeft = -w / 2 + 'px';
   } else { isl.style.width = ''; isl.style.marginLeft = ''; }
@@ -982,7 +990,7 @@ const TPL = {
       ${d.error ? `<div class="vm-error" role="status">${esc(d.error)}</div>` : ''}
       ${roster}
       <div class="row">
-        ${d.authorized ? `<button class="s discord-control" data-a="discordToggle" data-k="mute" aria-pressed="${mic}">${mic ? 'Unmute mic' : 'Mute mic'}</button><button class="s discord-control" data-a="discordToggle" data-k="deaf" aria-pressed="${deaf}">${deaf ? 'Undeafen' : 'Deafen'}</button><button class="s" data-a="discordDisconnect">Disconnect</button>` : `<button class="s pri" data-a="discordConnect" ${d.connecting ? 'disabled' : ''}>${d.connecting ? 'Connecting…' : 'Connect Discord'}</button><button class="s" data-a="discordSettings">Set up</button>`}
+        ${d.authorized ? `<button class="s discord-control" data-a="discordToggle" data-k="mute" aria-pressed="${mic}">${mic ? 'Unmute mic' : 'Mute mic'}</button><button class="s discord-control" data-a="discordToggle" data-k="deaf" aria-pressed="${deaf}">${deaf ? 'Undeafen' : 'Deafen'}</button>` : `<button class="s pri" data-a="discordConnect" ${d.connecting ? 'disabled' : ''}>${d.connecting ? 'Connecting…' : 'Connect Discord'}</button><button class="s" data-a="discordSettings">Set up</button>`}
         <button class="s" data-a="launch" data-t="discord:">Open Discord</button>
       </div>
       <div class="discord-note">Voice settings may return to their previous state when Nib disconnects.</div>
@@ -1252,10 +1260,6 @@ const ACT = {
     try { const result = await nib.discordConnect(); if (result.status) updateDiscordStatus(result.status); }
     catch (error) { alert(error.message || 'Discord connection failed.'); }
   },
-  discordDisconnect: async () => {
-    try { const result = await nib.discordDisconnect(); if (result.status) updateDiscordStatus(result.status); }
-    catch (error) { alert(error.message || 'Discord connection could not be removed.'); }
-  },
   discordSettings: () => { menuOff(); nib.openSettings(); },
   discordToggle: async d => {
     const key = d.k, current = discordState.voiceSettings[key];
@@ -1449,8 +1453,27 @@ function updateDiscordStatus(status) {
     users: Array.isArray(status.users) ? status.users : [],
     voiceSettings: { mute: !!status.voiceSettings?.mute, deaf: !!status.voiceSettings?.deaf }
   };
+  paintDiscordChip();
   if (wasOpen && (tab === 'home' || tab === 'discord')) paintPin();
   layout();
+}
+function paintDiscordChip() {
+  const chip = $('#voiceChip');
+  if (!chip) return;
+  const users = S.discordRpc?.showAvatarChip === true && discordState.authorized && discordState.channel
+    ? discordState.users
+      .filter(user => /^\d{15,22}$/.test(user.id) && /^[A-Za-z0-9_]{1,64}$/.test(user.avatar || ''))
+      .sort((a, b) => Number(b.speaking) - Number(a.speaking) || a.nick.localeCompare(b.nick))
+      .slice(0, Math.max(1, Math.min(8, Math.round(Number(S.discordRpc.avatarCount) || 4))))
+    : [];
+  chip.replaceChildren(...users.map(user => {
+    const image = document.createElement('img');
+    image.src = `https://cdn.discordapp.com/avatars/${encodeURIComponent(user.id)}/${encodeURIComponent(user.avatar)}.png?size=64`;
+    image.alt = '';
+    image.draggable = false;
+    image.classList.toggle('speaking', user.speaking);
+    return image;
+  }));
 }
 nib.onDiscord(updateDiscordStatus);
 nib.discordStatus().then(updateDiscordStatus).catch(error => console.error('[Discord] Could not read status:', error));
@@ -1671,7 +1694,7 @@ function apply(s) {
   // Reset-position was removed from the simplified menu. Never access a missing element here.
   { const pb = $('#pinbtn'); pb.innerHTML = '<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 17v5"/><path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z"/></svg>'; pb.classList.toggle('on', !!S.island.lock);
     pb.title = S.island.lock ? 'Pinned here. Click to unpin and move it' : 'Pin here. Drag the island anywhere, then click to lock it'; $('#hdr').title = S.island.lock ? '' : 'Drag to move'; }
-  pollCal(); pollSys(); if(S.weather?.enabled)refreshWeather(); wasOpen ? paintPin() : null; layout();
+  paintDiscordChip(); pollCal(); pollSys(); if(S.weather?.enabled)refreshWeather(); wasOpen ? paintPin() : null; layout();
 }
 nib.onSettings(apply);
 nib.onMarketUpdate(data => {

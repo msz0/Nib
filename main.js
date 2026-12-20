@@ -41,7 +41,7 @@ const DEF = { v: 3, name: 'Nib', you: '', spotifyId: '', player: 'Spotify', yout
   widgets: ['music', 'focus', 'notes', 'clip', 'files', 'calendar', 'weather', 'apps', 'chat', 'coffee', 'claude'], widgetOrder: [], theme: 'dark', dashboardTheme: 'dark', profile: 'normal', greetings: true,
   marketDashboard: { showHomeTile: true, showNearEyes: false, favorites: [], alerts: {}, latest: { crypto: [], stocks: [], errors: [], updatedAt: 0 } },
   apps: ['spotify', 'discord', 'gcal', 'browser', 'vscode', 'explorer', 'calc', 'settings'], custom: [], zones: [],
-  discordRpc: { clientId: '', redirectUri: '' },
+  discordRpc: { clientId: '', redirectUri: '', showAvatarChip: false, avatarCount: 4 },
   island: { size: 'normal', style: 'attached', alpha: 0, open: 'hover', left: 'nothing', right: 'time', eyes: true, clock: 'auto', lyrics: true, music: true, pos: null, lock: false },
   gameModeShortcut: 'Ctrl+Alt+G',
   openShortcut: '',
@@ -585,7 +585,9 @@ else app.whenReady().then(async () => {
     const discordRpcSettings = s.discordRpc && typeof s.discordRpc === 'object' && !Array.isArray(s.discordRpc)
       ? {
         clientId: String(s.discordRpc.clientId || '').trim().slice(0, 32),
-        redirectUri: String(s.discordRpc.redirectUri || '').trim().slice(0, 300)
+        redirectUri: String(s.discordRpc.redirectUri || '').trim().slice(0, 300),
+        showAvatarChip: s.discordRpc.showAvatarChip === true,
+        avatarCount: Math.max(1, Math.min(8, Math.round(Number(s.discordRpc.avatarCount) || 4)))
       }
       : S.discordRpc;
     S = { ...S, ...s, discordRpc: discordRpcSettings };

@@ -858,12 +858,14 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
     const cl = mk('div', 'rt', '<b>Claude Code</b><small id="cls">Checking...</small>'), cb = mk('button', 'btn', '...'), top = mk('div', 'r'); top.append(cl, cb);
     const paint = s => { $('#cls').textContent = s.connected ? 'Connected. The eyes show what Claude is doing.' : 'Not connected'; cb.textContent = s.connected ? 'Disconnect' : 'Connect'; cb.onclick = async () => paint(await nib.claudeSet({ connect: !s.connected })); };
     const discordSetup = (() => {
-      S.discordRpc = S.discordRpc || { clientId: '', redirectUri: '' };
+      S.discordRpc = S.discordRpc || { clientId: '', redirectUri: '', showAvatarChip: false, avatarCount: 4 };
       const clientId = txt(() => S.discordRpc.clientId, value => S.discordRpc.clientId = value, 'Discord application Client ID', '260px');
       const redirectUri = txt(() => S.discordRpc.redirectUri, value => S.discordRpc.redirectUri = value, 'Registered redirect URI', '260px');
+      const avatarChipToggle = tog(() => S.discordRpc.showAvatarChip === true, value => { S.discordRpc.showAvatarChip = value; });
+      const avatarCount = rng(1, 8, 1, () => S.discordRpc.avatarCount || 4, value => { S.discordRpc.avatarCount = value; }, value => `${value} photos`);
       const message = mk('div', 'hint', 'Not connected to Discord.');
       const connect = mk('button', 'btn', 'Connect Discord');
-      const disconnect = mk('button', 'btn', 'Forget connection');
+      const disconnect = mk('button', 'btn', 'Disconnect Discord');
       const buttons = mk('div', 'r'); buttons.append(connect, disconnect);
       const paintDiscord = status => {
         message.textContent = status.error || (status.authorized
@@ -877,7 +879,7 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
         redirectUri.disabled = !!status.connecting || !!status.authorized;
       };
       connect.onclick = async () => {
-        S.discordRpc = { clientId: clientId.value.trim(), redirectUri: redirectUri.value.trim() };
+        S.discordRpc = { ...S.discordRpc, clientId: clientId.value.trim(), redirectUri: redirectUri.value.trim() };
         clearTimeout(saveT);
         connect.disabled = true;
         message.textContent = 'Opening Discord authorization…';
@@ -904,10 +906,12 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
       return [
         row('Application Client ID', 'Copy the Application ID from your app in the Discord Developer Portal.', clientId),
         row('Redirect URI', 'Enter the exact redirect URI registered in your Discord app’s OAuth2 settings.', redirectUri),
+        row('Show voice avatars in the notch', 'Show profile pictures only while connected to a voice channel.', avatarChipToggle),
+        row('Participant photos', 'Maximum number of profile pictures to show in the notch.', avatarCount),
         buttons,
         message,
-        mk('div', 'hint', 'Setup: create an app in the Discord Developer Portal, copy its Application ID, and register a redirect URI in its OAuth2 settings. Enter both values above, keep the Discord desktop app open on this PC, then choose Connect Discord and approve Nib. No bot or hosting is needed.'),
-        mk('div', 'hint', 'Forget connection removes Nib’s local token but does not revoke app access; revoke it separately in Discord’s Authorized Apps. Discord may restore voice settings when Nib disconnects.')
+        mk('div', 'hint', 'Setup: create an app in the Discord Developer Portal, copy its Application ID, register a redirect URI in OAuth2 settings, and add your Discord account to the app’s approved testers. Enter the ID and exact URI above, keep the Discord desktop app open on this PC, then choose Connect Discord and approve Nib. No bot or hosting is needed.'),
+        mk('div', 'hint', 'Disconnecting here clears Nib’s saved authorization but does not revoke app access; revoke it separately in Discord’s Authorized Apps. Discord may restore voice settings when Nib disconnects.')
       ];
     })();
     setTimeout(async () => paint(await nib.claude()), 0);
@@ -938,4 +942,4 @@ nib.onMarketUpdate(latest => {
   S.marketDashboard = { ...S.marketDashboard, latest };
   if (page === 'dashboard') updateMarketPriceLabels();
 });
-nib.getSettings().then(r => { S = r.settings; C = r.catalog; S.island = S.island || {}; S.sounds = S.sounds || {}; S.discordRpc = S.discordRpc || { clientId: '', redirectUri: '' }; show(); });
+nib.getSettings().then(r => { S = r.settings; C = r.catalog; S.island = S.island || {}; S.sounds = S.sounds || {}; S.discordRpc = S.discordRpc || { clientId: '', redirectUri: '', showAvatarChip: false, avatarCount: 4 }; show(); });

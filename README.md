@@ -213,7 +213,9 @@ To connect:
 3. In Nib, open **Settings → Connections → Discord**. Enter the Application ID and the exact redirect URI you registered, then choose **Connect Discord** and approve the requested access in Discord.
 4. Open the Discord widget in Nib. Join a voice channel in Discord to see its participants and speaking indicators; use the buttons to mute or deafen.
 
-Nib stores its authorization token encrypted on your PC. **Forget connection** removes Nib's local token, but does not revoke the app in Discord; revoke it separately under Discord's **Authorized Apps**. Discord may restore voice settings when Nib disconnects.
+Enable **Show voice avatars in the notch** on the same Settings page and choose how many participant photos to show in the collapsed island.
+
+Nib stores its authorization token encrypted on your PC. **Disconnect Discord** clears Nib's saved authorization, but does not revoke the app in Discord; revoke it separately under Discord's **Authorized Apps**. Discord may restore voice settings when Nib disconnects.
 
 If Connect Discord returns `invalid_scope`, Discord has not enabled the required `rpc.voice.read` and `rpc.voice.write` scopes for your application. Add your account as an approved tester; if it still fails, request RPC voice-scope approval from Discord. Changing the redirect URI will not resolve this error.
 
