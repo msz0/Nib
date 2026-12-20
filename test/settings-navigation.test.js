@@ -15,6 +15,22 @@ test('settings navigation preserves sidebar and per-page scroll positions', () =
   assert.match(settings, /if \(nextPage === page\) return/);
 });
 
+test('Discord has its own Settings page and icon while Connections keeps calendar and Claude', () => {
+  assert.ok(settings.includes("['discord', 'Discord', 'discord']"));
+  assert.ok(settings.includes("['Integrations', ['music', 'discord', 'connect']]"));
+  const discordStart = settings.indexOf('  discord() {');
+  const connectStart = settings.indexOf('  connect() {', discordStart);
+  const generalStart = settings.indexOf('  general() {', connectStart);
+  const discordPage = settings.slice(discordStart, connectStart);
+  const connectionsPage = settings.slice(connectStart, generalStart);
+  assert.match(discordPage, /Application Client ID/);
+  assert.match(discordPage, /Connect Discord/);
+  assert.match(discordPage, /Disconnect Discord/);
+  assert.doesNotMatch(connectionsPage, /Application Client ID|Show voice avatars/);
+  assert.match(connectionsPage, /appleCalendarPanel\(\), googleCalendarPanel\(\)/);
+  assert.match(connectionsPage, /Claude Code/);
+});
+
 test('dashboard scroll containers keep stable native scrolling without visible scrollbars', () => {
   assert.match(css, /#side\{[^}]*height:100%;min-height:0;overflow:hidden/);
   assert.match(css, /\.nav-groups\{[^}]*overscroll-behavior:contain/);
