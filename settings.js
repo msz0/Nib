@@ -1,4 +1,4 @@
-const $ = s => document.querySelector(s); let S, C, page = 'apps', navQuery = '', dragEl = null, saveT, appleCalendarUnsubscribe = null;
+const $ = s => document.querySelector(s); let S, C, page = 'apps', navQuery = '', dragEl = null, saveT, appleCalendarUnsubscribe = null, discordUnsubscribe = null;
 const pageScroll = Object.create(null);
 const PAGES = [['apps', 'Apps', 'apps'], ['plugins', 'Plugins', 'folder'], ['appearance', 'Appearance', 'sliders'], ['cat', 'Cat', 'cat'], ['island', 'Island', 'sliders'], ['weather', 'Weather', 'weather'], ['music', 'Music', 'equalizer'], ['sounds', 'Sounds', 'chat'], ['launcher', 'Launcher', 'folder'], ['connect', 'Connections', 'claude'], ['general', 'General', 'sys']];
 const MARKET_PAGE = ['dashboard', 'Market dashboard', 'currency'];
@@ -102,7 +102,7 @@ function applyDashboardTheme() {
   const picker = $('.dashboard-accent-picker');
   if (picker && !hasCustomAccent) picker.value = fallback;
 }
-function show() { if (appleCalendarUnsubscribe) { appleCalendarUnsubscribe(); appleCalendarUnsubscribe = null; } applyDashboardTheme(); nav(); const m = $('#main'); m.innerHTML = ''; PG[page]().forEach(n => m.appendChild(n)); m.scrollTop = pageScroll[page] || 0; if (page === 'dashboard') updateMarketPriceLabels(); }
+function show() { if (appleCalendarUnsubscribe) { appleCalendarUnsubscribe(); appleCalendarUnsubscribe = null; } if (discordUnsubscribe) { discordUnsubscribe(); discordUnsubscribe = null; } applyDashboardTheme(); nav(); const m = $('#main'); m.innerHTML = ''; PG[page]().forEach(n => m.appendChild(n)); m.scrollTop = pageScroll[page] || 0; if (page === 'dashboard') updateMarketPriceLabels(); }
 function updateMarketPriceLabels() {
   $('#main').querySelectorAll('.market-pref').forEach(entry => {
     const key = entry.dataset.key, match = /^(crypto|stock):([A-Z][A-Z0-9.-]{0,9})$/.exec(key || '');
@@ -857,11 +857,62 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
   connect() {
     const cl = mk('div', 'rt', '<b>Claude Code</b><small id="cls">Checking...</small>'), cb = mk('button', 'btn', '...'), top = mk('div', 'r'); top.append(cl, cb);
     const paint = s => { $('#cls').textContent = s.connected ? 'Connected. The eyes show what Claude is doing.' : 'Not connected'; cb.textContent = s.connected ? 'Disconnect' : 'Connect'; cb.onclick = async () => paint(await nib.claudeSet({ connect: !s.connected })); };
+    const discordSetup = (() => {
+      S.discordRpc = S.discordRpc || { clientId: '', redirectUri: '' };
+      const clientId = txt(() => S.discordRpc.clientId, value => S.discordRpc.clientId = value, 'Discord application Client ID', '260px');
+      const redirectUri = txt(() => S.discordRpc.redirectUri, value => S.discordRpc.redirectUri = value, 'Registered redirect URI', '260px');
+      const message = mk('div', 'hint', 'Not connected to Discord.');
+      const connect = mk('button', 'btn', 'Connect Discord');
+      const disconnect = mk('button', 'btn', 'Forget connection');
+      const buttons = mk('div', 'r'); buttons.append(connect, disconnect);
+      const paintDiscord = status => {
+        message.textContent = status.error || (status.authorized
+          ? status.channel ? `Connected to ${status.channel.name} · ${status.users.length} here` : 'Connected. Join a voice channel in Discord to see activity.'
+          : status.connecting ? 'Connecting to Discord…' : status.connected ? 'Discord is open. Authorize Nib to continue.' : 'Not connected to Discord.');
+        connect.disabled = !!status.connecting || !!status.authorized;
+        connect.textContent = status.connecting ? 'Waiting for Discord…' : status.authorized ? 'Connected to Discord' : 'Connect Discord';
+        disconnect.disabled = !!status.connecting;
+        disconnect.hidden = !status.authorized;
+        clientId.disabled = !!status.connecting || !!status.authorized;
+        redirectUri.disabled = !!status.connecting || !!status.authorized;
+      };
+      connect.onclick = async () => {
+        S.discordRpc = { clientId: clientId.value.trim(), redirectUri: redirectUri.value.trim() };
+        clearTimeout(saveT);
+        connect.disabled = true;
+        message.textContent = 'Opening Discord authorization…';
+        try {
+          await nib.setSettings(S);
+          const result = await nib.discordConnect();
+          paintDiscord(result.status || await nib.discordStatus());
+          if (!result.ok) message.textContent = result.error || 'Discord connection failed.';
+        } catch (error) {
+          message.textContent = error.message || 'Discord connection failed.';
+        } finally {
+          try { paintDiscord(await nib.discordStatus()); }
+          catch { connect.disabled = false; }
+        }
+      };
+      disconnect.onclick = async () => {
+        disconnect.disabled = true;
+        try { paintDiscord(await nib.discordDisconnect()); }
+        catch (error) { message.textContent = error.message || 'Discord connection could not be removed.'; }
+        finally { disconnect.disabled = false; }
+      };
+      discordUnsubscribe = nib.onDiscord(paintDiscord);
+      nib.discordStatus().then(paintDiscord).catch(error => { message.textContent = error.message; });
+      return [
+        row('Application Client ID', 'Copy the Application ID from your app in the Discord Developer Portal.', clientId),
+        row('Redirect URI', 'Enter the exact redirect URI registered in your Discord app’s OAuth2 settings.', redirectUri),
+        buttons,
+        message,
+        mk('div', 'hint', 'Create an app in the Discord Developer Portal, enter its Application ID and registered redirect URI above, then choose Connect Discord and approve Nib in Discord. Keep the official Discord desktop app open on this PC. RPC access may be limited to approved apps or their testers. No bot or bot token is needed. Forget connection removes Nib’s local token but does not revoke app access; revoke it separately in Discord’s Authorized Apps.')
+      ];
+    })();
     setTimeout(async () => paint(await nib.claude()), 0);
     return [...head('Connections', 'Calendar, Discord and Claude Code'),
       appleCalendarPanel(), googleCalendarPanel(),
-      mk('h3', '', 'Discord'), card([row('Mute hotkey', 'Click Record and press the keys, combinations work. Add Toggle Mute in Discord > Keybinds with the same keys', keyrec(() => S.discord.mute, v => S.discord.mute = v, 'Ctrl+Shift+M')), row('Deafen hotkey', 'Click Record and press the keys. Add Toggle Deafen in Discord > Keybinds with the same keys', keyrec(() => S.discord.deafen, v => S.discord.deafen = v, 'Ctrl+Shift+D'))]),
-      mk('div', 'hint', 'No Discord bot token is used or stored. Discord does not expose voice-channel participants through its local desktop connection, so Nib keeps the mute/deafen hotkeys but does not show participant lists, join alerts, or avatars.'),
+      mk('h3', '', 'Discord'), card(discordSetup),
       mk('h3', '', 'Claude Code'), card([top])];
   },
   general() {
@@ -886,4 +937,4 @@ nib.onMarketUpdate(latest => {
   S.marketDashboard = { ...S.marketDashboard, latest };
   if (page === 'dashboard') updateMarketPriceLabels();
 });
-nib.getSettings().then(r => { S = r.settings; C = r.catalog; S.island = S.island || {}; S.sounds = S.sounds || {}; S.discord = S.discord || {}; show(); });
+nib.getSettings().then(r => { S = r.settings; C = r.catalog; S.island = S.island || {}; S.sounds = S.sounds || {}; S.discordRpc = S.discordRpc || { clientId: '', redirectUri: '' }; show(); });

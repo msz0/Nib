@@ -20,13 +20,14 @@ const { getMarketData } = require('./market-data');
 const { registerMarketIpc } = require('./market-ipc');
 const { addOrRemoveFavorite, cleanMarketDashboard, mergeMarketData } = require('./market-dashboard');
 const { createMarketMonitor } = require('./market-alerts');
+const { createDiscordRpc } = require('./discord-rpc');
 const W = 520, H = 400;
 const GATE = new Set(['Bash', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const CATALOG = {
   widgets: [['music', 'Media controls', 'Control Spotify or YouTube from one place', 'spotify'], ['focus', 'Focus timer', 'A timer for focused work, in the island', 'focus'], ['notes', 'Notes', 'A quick notepad, always at hand', 'notepad'],
     ['clip', 'Clipboard', 'Your last copies. Click one to copy it again', 'clip'], ['files', 'Files', 'Drop files to sort them, tidy Downloads', 'folder'], ['calendar', 'Calendar', 'Your next events, with a chime when one starts', 'outlookcal'], ['weather', 'Weather', 'Live local weather and air quality', 'weather'],
     ['apps', 'Apps', 'A launcher with your favourite apps', 'apps'], ['chat', 'Chat', 'Ask your companion anything (your own API key)', 'chat'], ['coffee', 'Coffee', 'Keep the PC awake for a while', 'coffee'],
-    ['discord', 'Discord', 'Mute and deafen with your keybinds', 'discord'], ['sys', 'System', 'CPU, memory, battery and GPU', 'sys'], ['screen', 'Screen tools', 'Color picker, text OCR and draw on screen', 'apps'], ['voice', 'Voice memo', 'Record a private audio note', 'chat'], ['claude', 'Claude Code', 'See what Claude is doing, approve things from the island', 'claude']].map(([id, name, desc, ik]) => ({ id, name, desc, ik })),
+    ['discord', 'Discord', 'Voice activity and mic controls', 'discord'], ['sys', 'System', 'CPU, memory, battery and GPU', 'sys'], ['screen', 'Screen tools', 'Color picker, text OCR and draw on screen', 'apps'], ['voice', 'Voice memo', 'Record a private audio note', 'chat'], ['claude', 'Claude Code', 'See what Claude is doing, approve things from the island', 'claude']].map(([id, name, desc, ik]) => ({ id, name, desc, ik })),
   apps: [['spotify', 'Spotify', 'spotify:', 'spotify'], ['discord', 'Discord', 'discord:', 'discord'], ['gcal', 'Google Calendar', 'https://calendar.google.com', 'googlecalendar'],
     ['outlookcal', 'Outlook Calendar', 'outlookcal:', 'outlookcal'], ['gmail', 'Gmail', 'https://mail.google.com', 'gmail'], ['browser', 'Browser', 'https://www.google.com', 'browser'],
     ['youtube', 'YouTube', 'https://www.youtube.com', 'youtube'], ['vscode', 'VS Code', 'code', 'vscode'], ['terminal', 'Terminal', 'wt', 'terminal'], ['explorer', 'Files', 'explorer', 'explorer'],
@@ -39,7 +40,8 @@ const CATALOG = {
 const DEF = { v: 3, name: 'Nib', you: '', spotifyId: '', player: 'Spotify', youtubeBrowser: 'chrome', youtubeConnected: false, youtubePreviousPlayer: 'Spotify', lyricOffset: 0, plugins: [], weather: { enabled: false, last: null, seasonalEffects: true, islandEffects: [] },
   widgets: ['music', 'focus', 'notes', 'clip', 'files', 'calendar', 'weather', 'apps', 'chat', 'coffee', 'claude'], widgetOrder: [], theme: 'dark', dashboardTheme: 'dark', profile: 'normal', greetings: true,
   marketDashboard: { showHomeTile: true, showNearEyes: false, favorites: [], alerts: {}, latest: { crypto: [], stocks: [], errors: [], updatedAt: 0 } },
-  apps: ['spotify', 'discord', 'gcal', 'browser', 'vscode', 'explorer', 'calc', 'settings'], custom: [], zones: [], discord: { mute: '', deafen: '' },
+  apps: ['spotify', 'discord', 'gcal', 'browser', 'vscode', 'explorer', 'calc', 'settings'], custom: [], zones: [],
+  discordRpc: { clientId: '', redirectUri: '' },
   island: { size: 'normal', style: 'attached', alpha: 0, open: 'hover', left: 'nothing', right: 'time', eyes: true, clock: 'auto', lyrics: true, music: true, pos: null, lock: false },
   gameModeShortcut: 'Ctrl+Alt+G',
   openShortcut: '',
@@ -47,7 +49,7 @@ const DEF = { v: 3, name: 'Nib', you: '', spotifyId: '', player: 'Spotify', yout
   gameModeAuto: false,
   sounds: { on: true, vol: .7, done: 'chime', ask: 'bell', focus: 'marimba', event: 'soft' },
   sortBase: '' };
-let win, sw, calendarWin, tray, server, spotify, googleCalendar, localCalendar, supportClient, appleCalendarTimer, appleCalendarBusy = false, appleCalendarLoggedError = '', S = { ...DEF }, gateOn = true, history = [];
+let win, sw, calendarWin, tray, server, spotify, googleCalendar, localCalendar, supportClient, discordRpcClient, discordRetryTimer, appleCalendarTimer, appleCalendarBusy = false, appleCalendarLoggedError = '', S = { ...DEF }, gateOn = true, history = [];
 
 const sfile = () => path.join(app.getPath('userData'), 'settings.json');
 const keyFile = () => path.join(app.getPath('userData'), 'key.bin');
@@ -55,6 +57,7 @@ const appleCalendarFile = () => path.join(app.getPath('userData'), 'apple-calend
 const legacyAppleCalendarFile = () => path.join(app.getPath('userData'), 'apple-calendar.bin');
 const localCalendarFile = () => path.join(app.getPath('userData'), 'nib-calendar-events.json');
 const googleCalendarFile = () => path.join(app.getPath('userData'), 'google-calendar.bin');
+const discordRpcTokenFile = () => path.join(app.getPath('userData'), 'discord-rpc.bin');
 const getLocalCalendar = () => localCalendar || (localCalendar = localCalendarApi.create(localCalendarFile()));
 const getGoogleCalendar = () => googleCalendar || (googleCalendar = googleCalendarApi.create({
   file: googleCalendarFile(),
@@ -64,6 +67,22 @@ const getGoogleCalendar = () => googleCalendar || (googleCalendar = googleCalend
   clientId: () => S.googleCalendarClientId
 }));
 const readKey = () => { try { return safeStorage.decryptString(fs.readFileSync(keyFile())); } catch { return ''; } };
+const readDiscordRpcToken = () => {
+  try { return safeStorage.decryptString(fs.readFileSync(discordRpcTokenFile())); }
+  catch (error) {
+    if (fs.existsSync(discordRpcTokenFile())) logCrash('discord-rpc-token-read', error);
+    return '';
+  }
+};
+const saveDiscordRpcToken = token => {
+  if (!safeStorage.isEncryptionAvailable()) throw new Error('Secure token storage is not available.');
+  fs.mkdirSync(path.dirname(discordRpcTokenFile()), { recursive: true });
+  fs.writeFileSync(discordRpcTokenFile(), safeStorage.encryptString(token));
+};
+const clearDiscordRpcToken = () => {
+  try { fs.rmSync(discordRpcTokenFile(), { force: true }); }
+  catch (error) { logCrash('discord-rpc-token-remove', error); throw error; }
+};
 const readAppleCalendarUrl = () => {
   try {
     const data = JSON.parse(safeStorage.decryptString(fs.readFileSync(appleCalendarFile())));
@@ -74,7 +93,11 @@ const readAppleCalendarUrl = () => {
   }
 };
 const load = () => {
-  try { const j = JSON.parse(fs.readFileSync(sfile(), 'utf8')); S = { ...DEF, ...j, island: { ...DEF.island, ...(j.island || {}) }, sounds: { ...DEF.sounds, ...(j.sounds || {}) }, weather: { ...DEF.weather, ...(j.weather || {}) } }; } catch {}
+  try {
+    const j = JSON.parse(fs.readFileSync(sfile(), 'utf8'));
+    const discordRpc = j.discordRpc && typeof j.discordRpc === 'object' && !Array.isArray(j.discordRpc) ? j.discordRpc : {};
+    S = { ...DEF, ...j, island: { ...DEF.island, ...(j.island || {}) }, sounds: { ...DEF.sounds, ...(j.sounds || {}) }, weather: { ...DEF.weather, ...(j.weather || {}) }, discordRpc: { ...DEF.discordRpc, ...discordRpc } };
+  } catch {}
   S.plugins = cleanPlugins(S.plugins);
   S.marketDashboard = cleanMarketDashboard(S.marketDashboard);
   if (!S.weather || typeof S.weather !== 'object') S.weather = { ...DEF.weather };
@@ -146,6 +169,16 @@ else app.whenReady().then(async () => {
     openExternal: url => shell.openExternal(url),
     appVersion: () => app.getVersion()
   });
+  discordRpcClient = createDiscordRpc({
+    loadToken: readDiscordRpcToken,
+    saveToken: saveDiscordRpcToken,
+    clearToken: clearDiscordRpcToken,
+    onUpdate: status => {
+      for (const window of [win, sw]) {
+        if (window && !window.isDestroyed()) window.webContents.send('discord:updated', status);
+      }
+    }
+  });
   const savedCalendarUrl = readAppleCalendarUrl();
   if (savedCalendarUrl) {
     try { calendar.configure(savedCalendarUrl); }
@@ -156,11 +189,21 @@ else app.whenReady().then(async () => {
   const legacyDiscordToken = path.join(app.getPath('userData'), 'discord-bot.bin');
   try { fs.rmSync(legacyDiscordToken, { force: true }); }
   catch (e) { console.error('[discord] Could not remove the previously saved bot token:', e); }
-  const hadLegacyDiscordSettings = 'discordVoiceUserId' in S || 'discordVoiceEnabled' in S || 'discordAvatars' in S.island;
+  const hadLegacyDiscordSettings = 'discordVoiceUserId' in S || 'discordVoiceEnabled' in S || 'discordAvatars' in S.island || 'discord' in S;
   delete S.discordVoiceUserId;
   delete S.discordVoiceEnabled;
+  delete S.discord;
   delete S.island.discordAvatars;
   if (hadLegacyDiscordSettings) save();
+  if (readDiscordRpcToken() && S.discordRpc.clientId && S.discordRpc.redirectUri) {
+    discordRpcClient.connect({ ...S.discordRpc }).catch(error => logCrash('discord-rpc-startup', error));
+  }
+  discordRetryTimer = setInterval(() => {
+    const state = discordRpcClient.getStatus();
+    if (!state.connected && !state.connecting && readDiscordRpcToken() && S.discordRpc.clientId && S.discordRpc.redirectUri) {
+      discordRpcClient.connect({ ...S.discordRpc }).catch(error => logCrash('discord-rpc-reconnect', error));
+    }
+  }, 5000);
   position = require('./position')({ screen, getS: () => S, W, H });
   if (app.isPackaged && loginOn() && !app.getLoginItemSettings({ args: LOGIN_ARGS }).openAtLogin) setLogin(true);   // upgrade an older startup entry
   let ignoring = true;   // what the page last asked for: true = clicks pass through, false = island takes clicks
@@ -375,7 +418,22 @@ else app.whenReady().then(async () => {
   ipcMain.on('settings:open', openSettings);
   ipcMain.on('app:launch', (_, t) => launch(t));
   ipcMain.on('media:key', (_, k) => media.key(k));
-  ipcMain.on('discord:key', (_, k) => { const c = S.discord && S.discord[k]; console.log('[discord]', k, 'key:', c || '(not set)'); if (!media.press(c)) media.keys(c); });
+  const isDiscordCaller = event => [win, sw].some(window => window && !window.isDestroyed() && event.sender === window.webContents);
+  ipcMain.handle('discord:status', event => isDiscordCaller(event)
+    ? discordRpcClient.getStatus()
+    : { connected: false, authorized: false, connecting: false, error: 'Discord status request was not authorized.', channel: null, users: [], voiceSettings: { mute: false, deaf: false } });
+  ipcMain.handle('discord:connect', async event => {
+    if (!isDiscordCaller(event)) return { ok: false, error: 'Discord connection request was not authorized.' };
+    return discordRpcClient.connect({ ...S.discordRpc, authorize: true });
+  });
+  ipcMain.handle('discord:disconnect', event => {
+    if (!isDiscordCaller(event)) return { ok: false, error: 'Discord disconnect request was not authorized.' };
+    return discordRpcClient.disconnect();
+  });
+  ipcMain.handle('discord:setVoice', (event, key, value) => {
+    if (!isDiscordCaller(event)) return { ok: false, error: 'Discord voice request was not authorized.' };
+    return discordRpcClient.setVoiceSetting(key, value);
+  });
   let selectedMediaId = '';
   ipcMain.handle('media:np', async () => {
     let m = await media.nowPlaying(selectedMediaId);
@@ -524,7 +582,13 @@ else app.whenReady().then(async () => {
   ipcMain.handle('settings:set', async (_, s) => {
     if (s && s.island) s = { ...s, island: { ...s.island, pos: S.island.pos } };   // the Settings page never overwrites where you dragged it
     const oldShortcuts = [S.gameModeShortcut, S.openShortcut, S.collapseShortcut].join('\0');
-    S = { ...S, ...s };
+    const discordRpcSettings = s.discordRpc && typeof s.discordRpc === 'object' && !Array.isArray(s.discordRpc)
+      ? {
+        clientId: String(s.discordRpc.clientId || '').trim().slice(0, 32),
+        redirectUri: String(s.discordRpc.redirectUri || '').trim().slice(0, 300)
+      }
+      : S.discordRpc;
+    S = { ...S, ...s, discordRpc: discordRpcSettings };
     S.plugins = cleanPlugins(s.plugins === undefined ? S.plugins : s.plugins);
     if (s.weather) S.weather = { ...S.weather, ...s.weather, enabled: !!s.weather.enabled, last: S.weather.last };
     S.marketDashboard = cleanMarketDashboard(s.marketDashboard === undefined ? S.marketDashboard : s.marketDashboard);
@@ -965,7 +1029,7 @@ else app.whenReady().then(async () => {
   ipcMain.handle('claude:set', (_, o) => { try { if ('connect' in o) { if (o.connect) hooks.connect(); else hooks.disconnect(); } } catch (e) { return { error: e.message }; } if ('gate' in o) gateOn = !!o.gate; return { connected: hooks.isConnected(), gate: gateOn }; });
   ipcMain.on('sound:preview', (_, o) => win.webContents.send('preview', o));
   ipcMain.on('app:quit', () => { media.stop(); app.quit(); });
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); if (autoGameTimer) clearInterval(autoGameTimer); if (appleCalendarTimer) clearInterval(appleCalendarTimer); });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); if (autoGameTimer) clearInterval(autoGameTimer); if (appleCalendarTimer) clearInterval(appleCalendarTimer); if (discordRetryTimer) clearInterval(discordRetryTimer); if (discordRpcClient) discordRpcClient.close(); });
   const enc = t => safeStorage.encryptString(t), dec = b => safeStorage.decryptString(b);
   spotify = spotifyApi.create({ file: path.join(app.getPath('userData'), 'spotify.bin'), enc, dec, open: u => shell.openExternal(u), clientId: () => S.spotifyId,
     onChange: v => { if (sw && !sw.isDestroyed()) sw.webContents.send('spotify', v); win.webContents.send('spotify', v); } });
