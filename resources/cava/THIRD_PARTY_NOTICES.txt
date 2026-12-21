@@ -1,0 +1,16 @@
+Nib bundles the unmodified CAVA 1.0.0 Windows x64 executable.
+
+CAVA
+Copyright (c) 2015 Karl Stavestrand
+License: MIT. See CAVA-LICENSE.txt.
+Corresponding source: source/cava-1.0.0.tar.gz
+Upstream: https://github.com/karlstav/cava
+
+FFTW
+Version: 3.3.10
+License: GNU General Public License, version 2 or later. See FFTW-COPYING.txt.
+Corresponding source: source/fftw-3.3.10.tar.gz
+Upstream: https://www.fftw.org/
+
+The CAVA executable is separately distributed alongside its corresponding
+source archives and notices. No CAVA or FFTW source is modified by Nib.

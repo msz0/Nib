@@ -6,6 +6,7 @@ const path = require('node:path');
 
 const settings = fs.readFileSync(path.join(__dirname, '..', 'settings.js'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '..', 'settings.css'), 'utf8');
+const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
 
 test('settings navigation preserves sidebar and per-page scroll positions', () => {
   assert.match(settings, /const pageScroll = Object\.create\(null\)/);
@@ -39,4 +40,19 @@ test('dashboard scroll containers keep stable native scrolling without visible s
   assert.match(css, /html::-webkit-scrollbar,body::-webkit-scrollbar,#main::-webkit-scrollbar,#side \.nav-groups::-webkit-scrollbar\{display:none/);
   assert.doesNotMatch(css, /#main\{[^}]*scroll-behavior:smooth/);
   assert.doesNotMatch(css, /\.nav-groups\{[^}]*scroll-behavior:smooth/);
+});
+
+test('tray and Settings window use the Nib application icon', () => {
+  assert.match(main, /const W = 520, H = 400, APP_ICON = path\.join\(__dirname, 'build', 'icon\.ico'\)/);
+  assert.match(main, /title: 'Settings', icon: APP_ICON/);
+  assert.match(main, /new Tray\(nativeImage\.createFromPath\(APP_ICON\)\)/);
+  assert.doesNotMatch(main, /catIcon/);
+});
+
+test('automatic Game Mode is removed while manual Game Mode remains available', () => {
+  assert.doesNotMatch(settings, /Automatic Game Mode|gameModeAuto/);
+  assert.match(settings, /Game Mode shortcut/);
+  assert.doesNotMatch(main, /detectFullscreenWindow|autoGameTimer/);
+  assert.match(main, /delete S\.gameModeAuto/);
+  assert.match(main, /label: 'Game Mode'/);
 });

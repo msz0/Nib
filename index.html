@@ -12,8 +12,8 @@ button:hover{background:rgba(255,255,255,.17)}button:active{transform:scale(.96)
 button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 
 /* notch */
-#island{--bg:rgb(0 0 0/var(--a));--tint:var(--bg);--e:cubic-bezier(.2,1.1,.3,1);zoom:var(--z);position:absolute;top:0;left:50%;width:100px;height:28px;margin-left:-50px;
-  transition:--bg .5s ease,--tint .6s ease,width .5s var(--e),height .5s var(--e),margin-left .5s var(--e),top .4s ease}
+#island{--bg:rgb(0 0 0);--tint:var(--bg);--e:cubic-bezier(.2,1.1,.3,1);zoom:var(--z);opacity:var(--a);position:absolute;top:0;left:50%;width:100px;height:28px;margin-left:-50px;
+  transition:opacity .25s ease,--bg .5s ease,--tint .6s ease,width .5s var(--e),height .5s var(--e),margin-left .5s var(--e),top .4s ease}
 #island::before,#island::after{content:'';position:absolute;top:-1px;width:12px;height:13px;pointer-events:none}
 #island::before{right:100%;background:radial-gradient(circle at 0 100%,transparent 11.4px,var(--bg) 12px)}
 #island::after{left:100%;background:radial-gradient(circle at 100% 100%,transparent 11.4px,var(--bg) 12px)}
@@ -186,7 +186,7 @@ svg{overflow:visible}.eye{fill:var(--c)}.hp,.xx{display:none;fill:none;stroke:va
 [data-theme="light"] #mini .hp,[data-theme="light"] #mini .xx{stroke:#25364e}
 .v-done .hp,.v-dizzy .xx{display:inline}.v-done .eye,.v-dizzy .eye{display:none}
 [data-theme="light"]{--fg:#111827;--dim:#4b5563}
-[data-theme="light"] #island{--bg:rgba(248,250,252,var(--a));--tint:rgba(219,230,245,var(--a));--c:#172033}
+[data-theme="light"] #island{--bg:rgb(248 250 252);--tint:rgb(219 230 245);--c:#172033}
 [data-theme="light"] #clip{background:linear-gradient(180deg,var(--bg),var(--tint))}
 [data-theme="light"] #full,[data-theme="light"] #rest{color:#132033}
 [data-theme="light"] button,[data-theme="light"] .pill,[data-theme="light"] .nv{color:#132033;background:rgba(15,23,42,.07)}
@@ -198,14 +198,14 @@ svg{overflow:visible}.eye{fill:var(--c)}.hp,.xx{display:none;fill:none;stroke:va
 [data-theme="light"] #inp,[data-theme="light"] #ntxt{background:#f0f4fa;color:#132033}
 [data-theme="light"] .bar{background:rgba(15,23,42,.13)}
 /* Custom notch: separate from the accent. Preserve the See-through slider. */
-[data-theme="custom"] #island{--bg:rgb(var(--notch-rgb,121 72 200)/var(--a));--tint:rgb(var(--notch-tint-rgb,89 42 171)/var(--a));--c:var(--notch-fg,#fff)}
+[data-theme="custom"] #island{--bg:rgb(var(--notch-rgb,121 72 200));--tint:rgb(var(--notch-tint-rgb,89 42 171));--c:var(--notch-fg,#fff)}
 [data-theme="custom"]{--fg:var(--notch-fg,#fff);--dim:var(--notch-dim,rgba(255,255,255,.68))}
 [data-theme="custom"] #full,[data-theme="custom"] #rest,[data-theme="custom"] .slot{color:var(--notch-fg,#fff)}
 [data-theme="custom"] #clip{background:linear-gradient(180deg,var(--bg),var(--tint))}
 [data-theme="custom"] .nv,[data-theme="custom"] .tile{color:var(--notch-fg,#fff)}
 [data-theme="custom"] button,[data-theme="custom"] .pill{color:var(--notch-fg,#fff)}
 [data-theme="night"]{--fg:#b9c5d3;--dim:#798597}
-[data-theme="night"] #island{--bg:rgba(7,11,17,var(--a));--tint:rgba(5,8,13,var(--a));--c:#dbe5f1}
+[data-theme="night"] #island{--bg:rgb(7 11 17);--tint:rgb(5 8 13);--c:#dbe5f1}
 [data-theme="night"] #clip{background:linear-gradient(180deg,var(--bg),var(--tint))}
 .memo-row{display:flex;align-items:center;gap:5px;justify-content:space-between;padding:5px 0;border-bottom:1px solid #ffffff19}.memo-row span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:175px}.memo-row .s{flex:none}.memo-row{flex-wrap:wrap}.memo-row span{flex:1 1 145px}.vm-select{display:flex;align-items:center;gap:5px;margin:5px 0;color:var(--dim);font-size:11px}.vm-select select{flex:1;min-width:0;max-width:260px;background:#252d3a;color:#fff;border:1px solid #46546b;border-radius:8px;padding:6px}.vm-hint{font-size:11px;color:var(--dim);margin:5px 0}.vm-error{color:#ff909d;font-size:12px}
 
@@ -214,8 +214,30 @@ svg{overflow:visible}.eye{fill:var(--c)}.hp,.xx{display:none;fill:none;stroke:va
 #nib[data-accessory="headphones"] #cat-headphones,
 #nib[data-accessory="glasses"] #cat-glasses,
 #nib[data-accessory="bow"] #cat-bow,
-#nib[data-accessory="crown"] #cat-crown{display:inline}
+#nib[data-accessory="crown"] #cat-crown,
+#nib[data-accessory="flower"] #cat-flower,
+#nib[data-accessory="halo"] #cat-halo,
+#nib[data-accessory="wizard"] #cat-wizard,
+#nib[data-accessory="ufo"] #cat-ufo,
+#nib[data-accessory="sparkles"] #cat-sparkles{display:inline}
 #nib .cat-accessory{stroke-linecap:round;stroke-linejoin:round}
+#nib #cat-flower{transform-box:fill-box;transform-origin:center;animation:catFlowerSway 3s ease-in-out infinite}
+#nib #cat-halo{animation:catHaloFloat 2.4s ease-in-out infinite}
+#nib #cat-wizard{transform-box:fill-box;transform-origin:50% 100%;animation:catWizardWiggle 4s ease-in-out infinite}
+#nib .wizard-star{transform-box:fill-box;transform-origin:center;animation:catStarTwinkle 1.4s ease-in-out infinite}
+#nib #cat-ufo{transform-box:fill-box;transform-origin:center;animation:catUfoHover 2.1s ease-in-out infinite}
+#nib .ufo-beam{animation:catUfoBeam .9s ease-in-out infinite}
+#nib .ufo-light{animation:catUfoLight .7s ease-in-out infinite alternate}
+#nib .cat-sparkle{transform-box:fill-box;transform-origin:center;animation:catSparkleTwinkle 1.6s ease-in-out infinite}
+#nib .cat-sparkle-b{animation-delay:.4s}#nib .cat-sparkle-c{animation-delay:.8s}
+@keyframes catFlowerSway{50%{transform:rotate(18deg) translateY(-2px)}}
+@keyframes catHaloFloat{50%{transform:translateY(-7px) scale(1.12);opacity:.5}}
+@keyframes catWizardWiggle{50%{transform:rotate(-7deg)}}
+@keyframes catStarTwinkle{0%,100%{opacity:1;transform:scale(.65)}50%{opacity:.15;transform:scale(1.45)}}
+@keyframes catUfoHover{50%{transform:translateY(-5px) rotate(3deg)}}
+@keyframes catUfoBeam{50%{opacity:.65}}
+@keyframes catUfoLight{to{opacity:.2}}
+@keyframes catSparkleTwinkle{0%,100%{opacity:1;transform:scale(.55)}50%{opacity:.08;transform:scale(1.5) rotate(45deg)}}
 #nib #cat-hearts{opacity:0;transition:opacity .15s;pointer-events:none}
 #nib.petted #cat-hearts{opacity:1}
 #nib.petted #cat-hearts path{animation:heartRise .65s ease-out both}
@@ -237,7 +259,7 @@ svg{overflow:visible}.eye{fill:var(--c)}.hp,.xx{display:none;fill:none;stroke:va
 #nib.v-done #cat-mouth,#nib.v-dizzy #cat-mouth{opacity:0}
 .cat-brow{display:none;fill:none;stroke:var(--cat-expression);stroke-width:2;stroke-linecap:round}
 @keyframes catTongue{to{transform:translateY(1px) scaleY(.85)}}
-@media (prefers-reduced-motion:reduce){#nib #cat-hearts path,#nib .cat-sleep,#nib #cat-tongue{animation:none!important}}
+@media (prefers-reduced-motion:reduce){#nib #cat-hearts path,#nib .cat-sleep,#nib #cat-tongue,#nib #cat-flower,#nib #cat-halo,#nib #cat-wizard,#nib .wizard-star,#nib #cat-ufo,#nib .ufo-beam,#nib .ufo-light,#nib .cat-sparkle{animation:none!important}}
 
 /* Custom theme: derive every island tile surface from the chosen notch color.
    Transparent white or black blends retain a consistent color across all six presets. */
@@ -514,7 +536,7 @@ svg{overflow:visible}.eye{fill:var(--c)}.hp,.xx{display:none;fill:none;stroke:va
   </div>
   <div id="full">
     <div id="hdr">
-      <svg id="nib" viewBox="0 0 64 64" width="26" height="26"><g id="bot">
+      <svg id="nib" viewBox="0 0 64 64" width="34" height="34"><g id="bot">
         <g id="earL"><path d="M10 27L12 6L29 19Z" class="cat-ear" stroke-width="3" stroke-linejoin="round"/></g><g id="earR"><path d="M54 27L52 6L35 19Z" class="cat-ear" stroke-width="3" stroke-linejoin="round"/></g>
         <ellipse class="cat-face" cx="32" cy="37" rx="25" ry="21"/><rect class="eye" id="cA"/><rect class="eye" id="cB"/>
         <path class="hp" d="M14 40Q22 28 30 40M34 40Q42 28 50 40"/><path class="xx" d="M16 30l12 12M28 30L16 42M36 30l12 12M48 30L36 42"/>
@@ -522,6 +544,11 @@ svg{overflow:visible}.eye{fill:var(--c)}.hp,.xx{display:none;fill:none;stroke:va
 <g id="cat-glasses" class="cat-accessory" fill="none" stroke="#6cc8d0" stroke-width="2.8"><circle cx="22" cy="36" r="9"/><circle cx="42" cy="36" r="9"/><path d="M31 35Q32 33 33 35M13 34L7 32M51 34L57 32"/></g>
 <g id="cat-bow" class="cat-accessory"><path d="M29 12Q15 1 17 17Q24 22 31 16Q39 22 48 12Q47 1 33 12Z" fill="#ee8fb5" stroke="#9e456d" stroke-width="1.5"/><circle cx="32" cy="14" r="4" fill="#b65c85"/></g>
 <g id="cat-crown" class="cat-accessory"><path d="M18 21L16 4L26 13L32 2L38 13L48 4L46 21Z" fill="#ffd36f" stroke="#bd852a" stroke-width="2"/><circle cx="32" cy="15" r="2.5" fill="#ec6b8b"/></g>
+<g id="cat-flower" class="cat-accessory"><circle cx="16" cy="7" r="3" fill="#fb83b2"/><circle cx="21" cy="11" r="3" fill="#f3a0d2"/><circle cx="19" cy="17" r="3" fill="#fb83b2"/><circle cx="13" cy="17" r="3" fill="#f3a0d2"/><circle cx="11" cy="11" r="3" fill="#fb83b2"/><circle cx="16" cy="12" r="2.5" fill="#ffda67"/></g>
+<g id="cat-halo" class="cat-accessory" fill="none" stroke="#ffdc72" stroke-width="2.5"><ellipse cx="32" cy="4" rx="9" ry="3"/></g>
+<g id="cat-wizard" class="cat-accessory"><path d="M17 19L29 3Q32 -1 35 3L47 19Q32 24 17 19Z" fill="#7254b4" stroke="#443173" stroke-width="1.5"/><ellipse cx="32" cy="20" rx="17" ry="3.5" fill="#9475d5" stroke="#443173" stroke-width="1.5"/><path class="wizard-star" d="M32 7l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" fill="#ffdd73"/></g>
+<g id="cat-ufo" class="cat-accessory"><path class="ufo-beam" d="M25 14L39 14L35 29H29Z" fill="#70eaff" opacity=".2"/><path d="M25 11C26 3 38 3 39 11Z" fill="#8fd7ff" stroke="#347ba0" stroke-width="1.2"/><ellipse cx="32" cy="12" rx="14" ry="4.3" fill="#b9f1e8" stroke="#347ba0" stroke-width="1.5"/><ellipse cx="32" cy="12" rx="7" ry="2" fill="#eafffb"/><circle class="ufo-light" cx="22" cy="13" r="1.5" fill="#ff75b7"/><circle class="ufo-light" cx="32" cy="15" r="1.5" fill="#ffd45c"/><circle class="ufo-light" cx="42" cy="13" r="1.5" fill="#8bff9a"/></g>
+<g id="cat-sparkles" class="cat-accessory" fill="#ffe27a"><path class="cat-sparkle cat-sparkle-a" d="M12 24l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5Z"/><path class="cat-sparkle cat-sparkle-b" d="M52 24l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2Z"/><path class="cat-sparkle cat-sparkle-c" d="M31 3l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z"/></g>
 <g id="cat-hearts"><path d="M48 10C45 5 40 9 44 13L49 17L54 12C58 6 51 5 48 10" fill="#ed709e"/></g>
 <text class="cat-sleep" x="48" y="10">Zz</text>
 </svg>
@@ -1698,7 +1725,7 @@ function apply(s) {
   root.style.setProperty('--notch-fg',notchLight?'#152033':'#ffffff');
   root.style.setProperty('--notch-dim',notchLight?'rgba(21,32,51,.7)':'rgba(255,255,255,.7)');
   root.style.setProperty('--app',S.theme==='light'?'#5f738e':'#8b93a7');
-  const accessory=['none','headphones','glasses','bow','crown'].includes(S.catAccessory)?S.catAccessory:'none';
+  const accessory=['none','headphones','glasses','bow','crown','flower','halo','wizard','ufo','sparkles'].includes(S.catAccessory)?S.catAccessory:'none';
   $('#nib').dataset.accessory=accessory;
   $('#nib').classList.toggle('cat-grumpy',S.catPersonality==='grumpy');
   $('#nib').classList.toggle('cat-playful',S.catPersonality==='playful');

@@ -6,13 +6,20 @@ const hasLiveMarketPlugin = () => (S?.plugins || []).some(plugin => plugin.marke
 const availablePages = () => hasLiveMarketPlugin() ? [...PAGES, MARKET_PAGE] : PAGES;
 const esc = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const ico = (k, sz = 18) => { const I = C.icons; if (I.fill[k]) return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="currentColor"><path d="${I.fill[k].f}"/></svg>`; if (I.stroke[k]) return `<svg viewBox="0 0 24 24" width="${sz}" height="${sz}" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${I.stroke[k]}</svg>`; return ''; };
-const queue = () => { clearTimeout(saveT); saveT = setTimeout(() => { nib.setSettings(S).catch(e => console.error('[Nib settings] Save failed:',e)); }, 350); };
+const flush = () => {
+  if (!saveT) return;
+  clearTimeout(saveT);
+  saveT = null;
+  nib.setSettings(S).catch(e => console.error('[Nib settings] Save failed:',e));
+};
+const queue = () => { clearTimeout(saveT); saveT = setTimeout(flush, 350); };
+window.addEventListener('beforeunload', flush);
 const mk = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
 const row = (t, d, ctl) => { const r = mk('div', 'r', `<div class="rt"><b>${t}</b><small>${d || ''}</small></div>`); if (ctl) r.appendChild(ctl); return r; };
 const card = rows => { const c = mk('div', 'card'); rows.forEach(r => c.appendChild(r)); return c; };
 const tog = (get, set) => { const b = mk('button', 'tg' + (get() ? ' on' : '')); b.onclick = () => { set(!get()); b.classList.toggle('on', get()); queue(); }; return b; };
 const seg = (opts, get, set, after) => { const w = mk('div', 'seg'); for (const [v, n] of opts) { const b = mk('button', get() === v ? 'on' : '', n); b.onclick = () => { set(v); [...w.children].forEach(c => c.classList.toggle('on', c === b)); queue(); if (after) after(v); }; w.appendChild(b); } return w; };
-const rng = (min, max, step, get, set, f, after) => { const w = mk('div', 'rg'), i = mk('input'), l = mk('span', '', f(get())); i.type = 'range'; i.min = min; i.max = max; i.step = step; i.value = get(); i.oninput = () => { set(+i.value); l.textContent = f(+i.value); queue(); }; if (after) i.onchange = after; w.append(i, l); return w; };
+const rng = (min, max, step, get, set, f, after) => { const w = mk('div', 'rg'), i = mk('input'), l = mk('span', '', f(get())); i.type = 'range'; i.min = min; i.max = max; i.step = step; i.value = get(); i.oninput = () => { set(+i.value); l.textContent = f(+i.value); queue(); }; i.onchange = () => { if (after) after(); flush(); }; w.append(i, l); return w; };
 const txt = (get, set, ph, w) => { const i = mk('input'); i.type = 'text'; i.value = get() || ''; i.placeholder = ph || ''; if (w) i.style.minWidth = w; i.onchange = () => { set(i.value.trim()); queue(); }; return i; };
 // key recorder: click Record, press the keys (combinations work), it fills the box
 const KN = { Space: 'Space', Enter: 'Enter', NumpadEnter: 'NumEnter', Tab: 'Tab', Backspace: 'Backspace', Insert: 'Insert', Delete: 'Delete', Home: 'Home', End: 'End', PageUp: 'PageUp', PageDown: 'PageDown',
@@ -216,7 +223,7 @@ function catStudio(){
  wrap.appendChild(personalityHint);
  updatePersonalityHint();
  wrap.querySelector('.seg').querySelectorAll('button').forEach(button=>button.addEventListener('click',updatePersonalityHint));
- section('Accessories','Decorations shown on the expanded cat.',choice([['none','None'],['headphones','Headphones'],['glasses','Glasses'],['bow','Bow'],['crown','Crown']], 'catAccessory','none'));
+ section('Accessories','Decorations shown on the expanded cat.',choice([['none','None'],['headphones','Headphones'],['glasses','Glasses'],['bow','Bow'],['crown','Crown'],['flower','Flower'],['halo','Halo'],['wizard','Wizard hat'],['ufo','Tiny UFO'],['sparkles','Sparkles']], 'catAccessory','none'));
  const eye=mk('div');eye.style.cssText='display:flex;align-items:center;gap:10px;flex-wrap:wrap';
  const ep=mk('input');ep.type='color';ep.value=/^#[0-9a-f]{6}$/i.test(S.catEyeColor||'')?S.catEyeColor:'#ffffff';ep.title='Select cat eye color';
  const reset=mk('button','btn','Automatic eyes');const lbl=mk('span','hint');
@@ -607,7 +614,37 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
     const oldMarket=(S.plugins||[]).find(p=>p.marketplaceId==='live-market-updater'&&p.code!==liveMarketCode);
     if(oldMarket){oldMarket.code=liveMarketCode;queue();}
     const cafePreset=presets.find(p=>p.name==='Nib’s Cat Café');
-    const oldCafe=(S.plugins||[]).find(p=>p.name==='Nib’s Cat Café'&&p.code?.includes('cat.textContent="🐱"'));
+    const cafeBaseCode=cafePreset?.code;
+    const extraAccessories=[
+      ['flower','<g id="cat-flower" class="cat-accessory"><circle cx="16" cy="7" r="3" fill="#fb83b2"/><circle cx="21" cy="11" r="3" fill="#f3a0d2"/><circle cx="19" cy="17" r="3" fill="#fb83b2"/><circle cx="13" cy="17" r="3" fill="#f3a0d2"/><circle cx="11" cy="11" r="3" fill="#fb83b2"/><circle cx="16" cy="12" r="2.5" fill="#ffda67"/></g>'],
+      ['halo','<g id="cat-halo" class="cat-accessory" fill="none" stroke="#ffdc72" stroke-width="2.5"><ellipse cx="32" cy="4" rx="9" ry="3"/></g>'],
+      ['wizard','<g id="cat-wizard" class="cat-accessory"><path d="M17 19L29 3Q32 -1 35 3L47 19Q32 24 17 19Z" fill="#7254b4" stroke="#443173" stroke-width="1.5"/><ellipse cx="32" cy="20" rx="17" ry="3.5" fill="#9475d5" stroke="#443173" stroke-width="1.5"/><path class="wizard-star" d="M32 7l1.5 3 3.3.5-2.4 2.3.6 3.3-3-1.6-3 1.6.6-3.3-2.4-2.3 3.3-.5Z" fill="#ffdd73"/></g>'],
+      ['ufo','<g id="cat-ufo" class="cat-accessory"><path class="ufo-beam" d="M25 14L39 14L35 29H29Z" fill="#70eaff" opacity=".2"/><path d="M25 11C26 3 38 3 39 11Z" fill="#8fd7ff" stroke="#347ba0" stroke-width="1.2"/><ellipse cx="32" cy="12" rx="14" ry="4.3" fill="#b9f1e8" stroke="#347ba0" stroke-width="1.5"/><ellipse cx="32" cy="12" rx="7" ry="2" fill="#eafffb"/><circle class="ufo-light" cx="22" cy="13" r="1.5" fill="#ff75b7"/><circle class="ufo-light" cx="32" cy="15" r="1.5" fill="#ffd45c"/><circle class="ufo-light" cx="42" cy="13" r="1.5" fill="#8bff9a"/></g>'],
+      ['sparkles','<g id="cat-sparkles" class="cat-accessory" fill="#ffe27a"><path class="sparkle sparkle-a" d="M12 24l1.5 4 4 1.5-4 1.5-1.5 4-1.5-4-4-1.5 4-1.5Z"/><path class="sparkle sparkle-b" d="M52 24l1.2 3.2 3.2 1.2-3.2 1.2-1.2 3.2-1.2-3.2-3.2-1.2 3.2-1.2Z"/><path class="sparkle sparkle-c" d="M31 3l1 2.5 2.5 1-2.5 1-1 2.5-1-2.5-2.5-1 2.5-1Z"/></g>']
+    ].map(([name,markup])=>markup.replace('<g ',`<g style="display:\${nibTheme.catAccessory==="${name}"?"inline":"none"}" `)).join('');
+    const cafeAccessoryMotion = `<style>
+      #nib-cat #cat-flower{transform-box:fill-box;transform-origin:center;animation:flower-sway 3s ease-in-out infinite}
+      #nib-cat #cat-halo{animation:halo-float 2.4s ease-in-out infinite}
+      #nib-cat #cat-wizard{transform-box:fill-box;transform-origin:50% 100%;animation:hat-wiggle 4s ease-in-out infinite}
+      #nib-cat .wizard-star{transform-box:fill-box;transform-origin:center;animation:star-twinkle 1.4s ease-in-out infinite}
+      #nib-cat #cat-ufo{transform-box:fill-box;transform-origin:center;animation:ufo-hover 2.1s ease-in-out infinite}
+      #nib-cat .ufo-beam{animation:ufo-beam .9s ease-in-out infinite}
+      #nib-cat .ufo-light{animation:ufo-light .7s ease-in-out infinite alternate}
+      #nib-cat .sparkle{transform-box:fill-box;transform-origin:center;animation:sparkle-twinkle 1.6s ease-in-out infinite}
+      #nib-cat .sparkle-b{animation-delay:.4s}
+      #nib-cat .sparkle-c{animation-delay:.8s}
+      @keyframes flower-sway{50%{transform:rotate(18deg) translateY(-2px)}}
+      @keyframes halo-float{50%{transform:translateY(-7px) scale(1.12);opacity:.5}}
+      @keyframes hat-wiggle{50%{transform:rotate(-7deg)}}
+      @keyframes star-twinkle{0%,100%{opacity:1;transform:scale(.65)}50%{opacity:.15;transform:scale(1.45)}}
+      @keyframes ufo-hover{50%{transform:translateY(-5px) rotate(3deg)}}
+      @keyframes ufo-beam{50%{opacity:.65}}
+      @keyframes ufo-light{to{opacity:.2}}
+      @keyframes sparkle-twinkle{0%,100%{opacity:1;transform:scale(.55)}50%{opacity:.08;transform:scale(1.5) rotate(45deg)}}
+      @media(prefers-reduced-motion:reduce){#nib-cat #cat-flower,#nib-cat #cat-halo,#nib-cat #cat-wizard,#nib-cat .wizard-star,#nib-cat #cat-ufo,#nib-cat .ufo-beam,#nib-cat .ufo-light,#nib-cat .sparkle{animation:none!important}}
+    </style>`;
+    if(cafePreset)cafePreset.code=cafePreset.code.replace('</svg>',()=>cafeAccessoryMotion+extraAccessories+'</svg>');
+    const oldCafe=(S.plugins||[]).find(p=>p.name==='Nib’s Cat Café'&&(p.code===cafeBaseCode||p.code?.includes('cat.textContent="🐱"')||p.code?.includes('cat-butterfly')));
     if(oldCafe&&cafePreset){oldCafe.code=cafePreset.code;queue();}
     const idFor=prefix=>{let id=prefix+'-'+Date.now();while((S.plugins||[]).some(p=>p.id===id))id=prefix+'-'+(Number(id.slice(prefix.length+1))+1);return id;};
     const remove=p=>{S.plugins=S.plugins.filter(x=>x.id!==p.id);C.widgets=C.widgets.filter(w=>w.id!==p.id);S.widgets=S.widgets.filter(id=>id!==p.id);S.widgetOrder=S.widgetOrder.filter(id=>id!==p.id);queue();drawInstalled();drawMarketplace();drawOnlineMarketplace();nav();};
@@ -794,7 +831,6 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
         row('Style', 'Attached to the top edge like a laptop notch, or floating just below it', seg([['attached', 'Attached'], ['float', 'Floating']], () => I.style, v => I.style = v)),
         row('See-through', 'How much you see through the island', rng(0, 60, 5, () => I.alpha, v => I.alpha = v, v => v + '%')),
         row('Open', 'Opens when your mouse moves over it, or only when you click it', seg([['hover', 'On hover'], ['click', 'On click']], () => I.open, v => I.open = v)),
-        row('Automatic Game Mode', 'Hide Nib when another Windows app covers an entire display for a few seconds', tog(() => S.gameModeAuto === true, v => S.gameModeAuto = v)),
         row('Game Mode shortcut', 'Toggle Game Mode while gaming', keyrec(() => S.gameModeShortcut || 'Ctrl+Alt+G', v => S.gameModeShortcut = v, 'Ctrl+Alt+G')),
         row('Open Nib shortcut', 'Bring the island into view immediately', keyrec(() => S.openShortcut, v => S.openShortcut = v, 'Optional')),
         row('Collapse Nib shortcut', 'Hide the expanded island immediately', keyrec(() => S.collapseShortcut, v => S.collapseShortcut = v, 'Optional'))]),
@@ -937,6 +973,7 @@ nib.onSettings(settings => {
   applyDashboardTheme();
   if (page === 'dashboard' && !hasLiveMarketPlugin()) page = 'plugins';
   if (page === 'dashboard') { pageScroll[page] = $('#main').scrollTop; show(); }
+  else if (page === 'island') { pageScroll[page] = $('#main').scrollTop; show(); }
   else nav();
 });
 nib.onMarketUpdate(latest => {

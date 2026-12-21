@@ -48,6 +48,9 @@ test('pluginDocument embeds source without allowing script-tag injection', () =>
   assert.match(catDocument, /--nib-cat-eyes:#abcdef/);
   assert.match(catDocument, /"catAccessory":"crown"/);
   assert.match(catDocument, /"catPersonality":"playful"/);
+  const wizardCatDocument = pluginDocument('', { catAccessory: 'wizard' });
+  assert.match(wizardCatDocument, /"catAccessory":"wizard"/);
+  assert.match(pluginDocument('', { catAccessory: 'invalid' }), /"catAccessory":"none"/);
   assert.match(pluginDocument('', { marketAccess: true }), /window\.nibMarket=/);
   const marketDocument = pluginDocument('', { marketAccess: true, marketFavorites: ['crypto:BTC', 'crypto:UNKNOWN'] });
   assert.match(marketDocument, /"marketFavorites":\["crypto:BTC"\]/);
@@ -56,6 +59,28 @@ test('pluginDocument embeds source without allowing script-tag injection', () =>
   const island = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
   assert.match(island, /background:transparent/);
   assert.match(island, /p\.marketplaceId === 'live-market-updater'\) frame\.style\.height = '246px'/);
+});
+
+test('new cat accessories are selectable, rendered, and accepted by plugin themes', () => {
+  const settings = fs.readFileSync(path.join(__dirname, '..', 'settings.js'), 'utf8');
+  const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+  const island = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+  for (const accessory of ['flower', 'halo', 'wizard', 'ufo', 'sparkles']) {
+    assert.ok(settings.includes(`['${accessory}',`));
+    assert.ok(main.includes(`'${accessory}'`));
+    assert.ok(island.includes(`id="cat-${accessory}"`));
+    assert.ok(island.includes(`data-accessory="${accessory}"`));
+    assert.ok(island.includes(`'${accessory}'`));
+    assert.match(pluginDocument('', { catAccessory: accessory }), new RegExp(`"catAccessory":"${accessory}"`));
+  }
+  assert.match(island, /const accessory=\['none','headphones','glasses','bow','crown','flower','halo','wizard','ufo','sparkles'\]\.includes\(S\.catAccessory\)/);
+  assert.match(island, /@keyframes catUfoHover/);
+  assert.match(island, /@keyframes catSparkleTwinkle/);
+  assert.match(island, /@keyframes catHaloFloat\{50%\{transform:translateY\(-7px\) scale\(1\.12\)/);
+  assert.match(island, /<svg id="nib" viewBox="0 0 64 64" width="34" height="34"/);
+  assert.match(island, /prefers-reduced-motion:reduce[^}]*#nib \.ufo-beam/);
+  assert.match(settings, /nibTheme\.catAccessory===/);
+  assert.doesNotMatch(island, /cat-butterfly|catButterflyFlap/);
 });
 
 test('Nib marketplace is pinned to its official registry and validates bounded entries', () => {

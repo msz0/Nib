@@ -18,7 +18,8 @@ test('all season choices visibly style the island even without a weather scene',
 
 test('island theme colors use one shared surface for the body and curved edges', () => {
   assert.match(html, /\[data-theme="light"\] #clip\{background:linear-gradient\(180deg,var\(--bg\),var\(--tint\)\)\}/);
-  assert.match(html, /\[data-theme="night"\] #island\{--bg:rgba\(7,11,17,var\(--a\)\);--tint:rgba\(5,8,13,var\(--a\)\)/);
+  assert.match(html, /#island\{[^}]*opacity:var\(--a\)/);
+  assert.match(html, /\[data-theme="night"\] #island\{--bg:rgb\(7 11 17\);--tint:rgb\(5 8 13\)/);
   assert.doesNotMatch(html, /\[data-theme="night"\] #clip\{opacity:/);
 });
 
@@ -42,6 +43,7 @@ test('left and right eye selectors remain in Island settings', () => {
   assert.ok(islandSettings.includes("row('Left of the eyes'"));
   assert.ok(islandSettings.includes("row('Right of the eyes'"));
   assert.ok(!settings.slice(0, settings.indexOf('island() {')).includes("row('Left of the eyes'"));
+  assert.match(settings, /else if \(page === 'island'\) \{ pageScroll\[page\] = \$\('#main'\)\.scrollTop; show\(\); \}/);
 });
 
 test('weather is an Apps widget and its home tile follows the chosen widget order', () => {

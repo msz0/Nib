@@ -133,3 +133,53 @@ END:VCALENDAR`;
     global.fetch = originalFetch;
   }
 });
+
+test('calendar sync follows Apple 303 redirects to the published feed', async () => {
+  const originalFetch = global.fetch;
+  const requests = [];
+  try {
+    global.fetch = async url => {
+      requests.push(url);
+      if (requests.length === 1) {
+        return new Response(null, {
+          status: 303,
+          headers: { Location: 'https://calendars.icloud.com/published/2/example.ics' }
+        });
+      }
+      return new Response('BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR', { status: 200 });
+    };
+    calendar.configure('webcal://p01-caldav.icloud.com/published/2/example');
+    await calendar.sync();
+    assert.deepEqual(requests, [
+      'https://p01-caldav.icloud.com/published/2/example',
+      'https://calendars.icloud.com/published/2/example.ics'
+    ]);
+  } finally {
+    calendar.disconnect();
+    global.fetch = originalFetch;
+  }
+});
+
+test('calendar sync retries transient 503s and explains persistent Apple unavailability', async () => {
+  const originalFetch = global.fetch;
+  const url = 'webcal://p01-caldav.icloud.com/published/2/example';
+  const feed = 'BEGIN:VCALENDAR\r\nVERSION:2.0\r\nEND:VCALENDAR';
+  let attempts = 0;
+  try {
+    global.fetch = async () => ++attempts === 1
+      ? new Response('Service unavailable', { status: 503 })
+      : new Response(feed, { status: 200 });
+    calendar.configure(url);
+    await calendar.sync();
+    assert.equal(attempts, 2);
+
+    attempts = 0;
+    global.fetch = async () => { attempts++; return new Response('Service unavailable', { status: 503 }); };
+    calendar.configure(url);
+    await assert.rejects(calendar.sync(), /temporarily unavailable \(HTTP 503\)/);
+    assert.equal(attempts, 3);
+  } finally {
+    calendar.disconnect();
+    global.fetch = originalFetch;
+  }
+});

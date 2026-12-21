@@ -30,7 +30,7 @@ function pluginDocument(code, theme = {}) {
   const buttonBackground = light ? 'rgba(15,23,42,.08)' : 'rgba(255,255,255,.1)';
   const catFace = typeof theme.catFace === 'string' && /^#[\da-f]{6}$/i.test(theme.catFace) ? theme.catFace : light ? '#263448' : '#2a2f3c';
   const catEyes = typeof theme.catEyes === 'string' && /^#[\da-f]{6}$/i.test(theme.catEyes) ? theme.catEyes : '#f8fafc';
-  const accessories = ['none', 'headphones', 'glasses', 'bow', 'crown'];
+  const accessories = ['none', 'headphones', 'glasses', 'bow', 'crown', 'flower', 'halo', 'wizard', 'ufo', 'sparkles'];
   const personalities = ['friendly', 'playful', 'sleepy', 'grumpy', 'minimal'];
   const themeSource = JSON.stringify({
     catFace, catEyes,

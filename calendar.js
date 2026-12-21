@@ -33,24 +33,29 @@ function normalizePublicUrl(value) {
 async function fetchCalendar(url, previousEtag, previousModified) {
   let target = new URL(url);
   for (let redirects = 0; redirects < 6; redirects++) {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), 15000);
     let response;
-    try {
-      response = await fetch(target.href, {
-        method: 'GET',
-        headers: {
-          Accept: 'text/calendar, text/plain;q=0.9, */*;q=0.1',
-          ...(previousEtag ? { 'If-None-Match': previousEtag } : {}),
-          ...(previousModified ? { 'If-Modified-Since': previousModified } : {})
-        },
-        redirect: 'manual',
-        signal: controller.signal
-      });
-    } catch (error) {
-      throw new Error(error && error.name === 'AbortError' ? 'Apple Calendar request timed out.' : 'Could not reach the public Apple Calendar link.');
-    } finally {
-      clearTimeout(timeout);
+    for (let attempt = 0; ; attempt++) {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), 15000);
+      try {
+        response = await fetch(target.href, {
+          method: 'GET',
+          headers: {
+            Accept: 'text/calendar, text/plain;q=0.9, */*;q=0.1',
+            ...(previousEtag ? { 'If-None-Match': previousEtag } : {}),
+            ...(previousModified ? { 'If-Modified-Since': previousModified } : {})
+          },
+          redirect: 'manual',
+          signal: controller.signal
+        });
+      } catch (error) {
+        throw new Error(error && error.name === 'AbortError' ? 'Apple Calendar request timed out.' : 'Could not reach the public Apple Calendar link.');
+      } finally {
+        clearTimeout(timeout);
+      }
+      if (response.status !== 503 || attempt >= 2) break;
+      await response.body?.cancel();
+      await new Promise(resolve => setTimeout(resolve, 500 * (attempt + 1)));
     }
 
     if ([301, 302, 303, 307, 308].includes(response.status)) {
@@ -65,6 +70,9 @@ async function fetchCalendar(url, previousEtag, previousModified) {
       continue;
     }
     if (response.status === 304) return { notModified: true };
+    if (response.status === 503) {
+      throw new Error('Apple Calendar is temporarily unavailable (HTTP 503). Try again shortly; if it continues, recopy the public link in Apple Calendar.');
+    }
     if (!response.ok) throw new Error('Apple Calendar returned HTTP ' + response.status + '. Check that the calendar is public.');
 
     const size = Number(response.headers.get('content-length'));

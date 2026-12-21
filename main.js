@@ -21,7 +21,7 @@ const { registerMarketIpc } = require('./market-ipc');
 const { addOrRemoveFavorite, cleanMarketDashboard, mergeMarketData } = require('./market-dashboard');
 const { createMarketMonitor } = require('./market-alerts');
 const { createDiscordRpc } = require('./discord-rpc');
-const W = 520, H = 400;
+const W = 520, H = 400, APP_ICON = path.join(__dirname, 'build', 'icon.ico');
 const GATE = new Set(['Bash', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const CATALOG = {
   widgets: [['music', 'Media controls', 'Control Spotify or YouTube from one place', 'spotify'], ['focus', 'Focus timer', 'A timer for focused work, in the island', 'focus'], ['notes', 'Notes', 'A quick notepad, always at hand', 'notepad'],
@@ -46,7 +46,6 @@ const DEF = { v: 3, name: 'Nib', you: '', spotifyId: '', player: 'Spotify', yout
   gameModeShortcut: 'Ctrl+Alt+G',
   openShortcut: '',
   collapseShortcut: '',
-  gameModeAuto: false,
   sounds: { on: true, vol: .7, done: 'chime', ask: 'bell', focus: 'marimba', event: 'soft' },
   sortBase: '' };
 let win, sw, calendarWin, tray, server, spotify, googleCalendar, localCalendar, supportClient, discordRpcClient, discordRetryTimer, appleCalendarTimer, appleCalendarBusy = false, appleCalendarLoggedError = '', S = { ...DEF }, gateOn = true, history = [], overlayHeight = H;
@@ -98,6 +97,7 @@ const load = () => {
     const discordRpc = j.discordRpc && typeof j.discordRpc === 'object' && !Array.isArray(j.discordRpc) ? j.discordRpc : {};
     S = { ...DEF, ...j, island: { ...DEF.island, ...(j.island || {}) }, sounds: { ...DEF.sounds, ...(j.sounds || {}) }, weather: { ...DEF.weather, ...(j.weather || {}) }, discordRpc: { ...DEF.discordRpc, ...discordRpc } };
   } catch {}
+  delete S.gameModeAuto;
   S.plugins = cleanPlugins(S.plugins);
   S.marketDashboard = cleanMarketDashboard(S.marketDashboard);
   if (!S.weather || typeof S.weather !== 'object') S.weather = { ...DEF.weather };
@@ -140,7 +140,7 @@ function launch(t) {
 }
 function openSettings() {
   if (sw && !sw.isDestroyed()) return sw.focus();
-  sw = new BrowserWindow({ width: 1080, height: 720, minWidth: 860, minHeight: 600, title: 'Settings', backgroundColor: '#070707', autoHideMenuBar: true,
+  sw = new BrowserWindow({ width: 1080, height: 720, minWidth: 860, minHeight: 600, title: 'Settings', icon: APP_ICON, backgroundColor: '#070707', autoHideMenuBar: true,
     webPreferences: { preload: path.join(__dirname, 'preload.js') } });
   sw.setMenu(null); sw.loadFile(path.join(__dirname, 'settings.html'));
 }
@@ -153,19 +153,6 @@ function openCalendar() {
   calendarWin.once('ready-to-show', () => { if (calendarWin && !calendarWin.isDestroyed()) calendarWin.show(); });
   calendarWin.loadFile(path.join(__dirname, 'calendar.html'));
 }
-function catIcon() {   // 16x16 cat head, drawn in code (BGRA)
-  const px = Buffer.alloc(16 * 16 * 4);
-  const tri = (p, a, b, c) => { const s = (u, v, w) => (u[0] - w[0]) * (v[1] - w[1]) - (v[0] - w[0]) * (u[1] - w[1]); const d1 = s(p, a, b), d2 = s(p, b, c), d3 = s(p, c, a); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
-  for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
-    const p = [x + .5, y + .5];
-    const on = ((p[0] - 8) / 6.6) ** 2 + ((p[1] - 9.5) / 5.4) ** 2 < 1 || tri(p, [1.5, 7], [2.5, .8], [7, 4]) || tri(p, [14.5, 7], [13.5, .8], [9, 4]);
-    if (!on) continue;
-    const eye = (x === 5 || x === 10) && y >= 8 && y <= 10, o = (y * 16 + x) * 4;
-    const [r, g, b] = eye ? [26, 29, 38] : [230, 207, 114]; px[o] = b; px[o + 1] = g; px[o + 2] = r; px[o + 3] = 255;
-  }
-  return nativeImage.createFromBitmap(px, { width: 16, height: 16 });
-}
-
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(async () => {
   if (process.argv.includes('--at-login')) await new Promise(r => setTimeout(r, 5000));   // let Windows finish loading the desktop first
@@ -217,7 +204,7 @@ else app.whenReady().then(async () => {
   position = require('./position')({ screen, getS: () => S, W, H });
   if (app.isPackaged && loginOn() && !app.getLoginItemSettings({ args: LOGIN_ARGS }).openAtLogin) setLogin(true);   // upgrade an older startup entry
   let ignoring = true;   // what the page last asked for: true = clicks pass through, false = island takes clicks
-  let gameMode = false, gameModeSource = '', registeredShortcuts = [], autoGameTimer = null, autoGameHits = 0, autoGameMisses = 0;
+  let gameMode = false, registeredShortcuts = [];
   let recoveryUntil = 0;
   // Native mouse hit-test survives dropped renderer cursor messages and delayed capture cleanup.
   let nativeOver = false, nativeHit = {left:170, top:0, width:180, height:44}, nativeInputAt = 0;
@@ -289,9 +276,8 @@ else app.whenReady().then(async () => {
      try { win.webContents.send('nib:collapse'); applyIgnore(); } catch(e) {logCrash('collapse-existing',e);}
    };
 
-  const setGameMode = (on, source = 'manual') => {
+  const setGameMode = on => {
     gameMode = !!on;
-    gameModeSource = gameMode ? source : '';
     recoveryUntil = 0;
     nativeOver = false;
     ignoring = true;
@@ -308,8 +294,8 @@ else app.whenReady().then(async () => {
     registeredShortcuts.forEach(accelerator => globalShortcut.unregister(accelerator));
     registeredShortcuts = [];
     const shortcuts = [
-      ['gameModeShortcut', () => setGameMode(!gameMode, 'manual')],
-      ['openShortcut', () => { setGameMode(false, 'manual'); repairNotch(true); }],
+      ['gameModeShortcut', () => setGameMode(!gameMode)],
+      ['openShortcut', () => { setGameMode(false); repairNotch(true); }],
       ['collapseShortcut', () => collapseExisting()]
     ];
     for (const [key, action] of shortcuts) {
@@ -320,34 +306,6 @@ else app.whenReady().then(async () => {
     }
   };
   let gameModeItem;
-  const detectFullscreenWindow = () => {
-    if (process.platform !== 'win32' || !S.gameModeAuto) return;
-    const script = [
-      'Add-Type \'using System; using System.Runtime.InteropServices; public static class NibWin { [StructLayout(LayoutKind.Sequential)] public struct R { public int L; public int T; public int Rr; public int B; } [DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow(); [DllImport("user32.dll")] public static extern bool GetWindowRect(IntPtr h, out R r); [DllImport("user32.dll")] public static extern uint GetWindowThreadProcessId(IntPtr h, out uint p); }\';',
-      '$h=[NibWin]::GetForegroundWindow(); $r=New-Object NibWin+R; [uint32]$p=0; [NibWin]::GetWindowRect($h,[ref]$r)|Out-Null; [NibWin]::GetWindowThreadProcessId($h,[ref]$p)|Out-Null;',
-      '[pscustomobject]@{left=$r.L;top=$r.T;right=$r.Rr;bottom=$r.B;pid=$p}|ConvertTo-Json -Compress'
-    ].join(' ');
-    execFile('powershell.exe', ['-NoProfile', '-NonInteractive', '-Command', script], { windowsHide: true, timeout: 1200, maxBuffer: 4096 }, (err, stdout) => {
-      if (err || !stdout.trim() || !win || win.isDestroyed() || !S.gameModeAuto) return;
-      try {
-        const r = JSON.parse(stdout.trim()), own = r.pid === process.pid;
-        const full = !own && screen.getAllDisplays().some(d => {
-          const b = d.bounds, t = 8;
-          return Math.abs(r.left - b.x) <= t && Math.abs(r.top - b.y) <= t &&
-            Math.abs(r.right - (b.x + b.width)) <= t && Math.abs(r.bottom - (b.y + b.height)) <= t;
-        });
-        if (full) {
-          autoGameMisses = 0;
-          if (++autoGameHits >= 3 && (!gameMode || gameModeSource === 'auto')) setGameMode(true, 'auto');
-        } else {
-          autoGameHits = 0;
-          if (++autoGameMisses >= 2 && gameMode && gameModeSource === 'auto') setGameMode(false, 'auto');
-        }
-      } catch (e) { console.error('[game-mode] fullscreen detection failed:', e.message); }
-    });
-  };
-  if (process.platform === 'win32') autoGameTimer = setInterval(detectFullscreenWindow, 1500);
-
   let screenSelectionActive = false;
   const keepAlive = (repaint) => {
     if (!win || win.isDestroyed() || screenSelectionActive) return;
@@ -379,10 +337,10 @@ else app.whenReady().then(async () => {
 
   const { requireMinimumUpdate, versionAtLeast } = registerUpdater({ app, autoUpdater, ipcMain, dialog, send });
 
-  tray = new Tray(catIcon()); tray.setToolTip(S.name || 'Nib');
+  tray = new Tray(nativeImage.createFromPath(APP_ICON)); tray.setToolTip(S.name || 'Nib');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Settings...', click: openSettings },
-    gameModeItem = { label: 'Game Mode', type: 'checkbox', checked: false, click: m => setGameMode(m.checked, 'manual') },
+    gameModeItem = { label: 'Game Mode', type: 'checkbox', checked: false, click: m => setGameMode(m.checked) },
     { label: 'Sounds', type: 'checkbox', checked: true, click: m => win.webContents.send('sound', m.checked) },
     { label: 'Check for updates', click: () => { if (app.isPackaged) autoUpdater.checkForUpdates().catch(() => {}); } },
     { label: 'Repair / open Nib notch', click: () => repairNotch(true) },
@@ -584,7 +542,7 @@ else app.whenReady().then(async () => {
         return linear[0] * .2126 + linear[1] * .7152 + linear[2] * .0722 > .48 ? '#172033' : '#ffffff';
       })()
       : '#f8fafc';
-    const accessory = ['none', 'headphones', 'glasses', 'bow', 'crown'].includes(S.catAccessory) ? S.catAccessory : 'none';
+    const accessory = ['none', 'headphones', 'glasses', 'bow', 'crown', 'flower', 'halo', 'wizard', 'ufo', 'sparkles'].includes(S.catAccessory) ? S.catAccessory : 'none';
     const personality = ['friendly', 'playful', 'sleepy', 'grumpy', 'minimal'].includes(S.catPersonality) ? S.catPersonality : 'friendly';
     return pluginDocument(plugin.code, {
       ...theme,
@@ -612,7 +570,6 @@ else app.whenReady().then(async () => {
     if (s.weather) S.weather = { ...S.weather, ...s.weather, enabled: !!s.weather.enabled, last: S.weather.last };
     S.marketDashboard = cleanMarketDashboard(s.marketDashboard === undefined ? S.marketDashboard : s.marketDashboard);
     if ([S.gameModeShortcut, S.openShortcut, S.collapseShortcut].join('\0') !== oldShortcuts) registerShortcuts();
-    if (!S.gameModeAuto && gameMode && gameModeSource === 'auto') setGameMode(false, 'auto');
     for (const a of S.custom || []) {   // no logo chosen: use the program's own icon when the target is a file
       delete a.icon;
       if (!a.logo && a.target && fs.existsSync(a.target)) { try { a.icon = (await app.getFileIcon(a.target, { size: 'large' })).resize({ width: 64, height: 64 }).toDataURL(); } catch {} }
@@ -1048,7 +1005,7 @@ else app.whenReady().then(async () => {
   ipcMain.handle('claude:set', (_, o) => { try { if ('connect' in o) { if (o.connect) hooks.connect(); else hooks.disconnect(); } } catch (e) { return { error: e.message }; } if ('gate' in o) gateOn = !!o.gate; return { connected: hooks.isConnected(), gate: gateOn }; });
   ipcMain.on('sound:preview', (_, o) => win.webContents.send('preview', o));
   ipcMain.on('app:quit', () => { media.stop(); app.quit(); });
-  app.on('will-quit', () => { globalShortcut.unregisterAll(); if (autoGameTimer) clearInterval(autoGameTimer); if (appleCalendarTimer) clearInterval(appleCalendarTimer); if (discordRetryTimer) clearInterval(discordRetryTimer); if (discordRpcClient) discordRpcClient.close(); });
+  app.on('will-quit', () => { globalShortcut.unregisterAll(); if (appleCalendarTimer) clearInterval(appleCalendarTimer); if (discordRetryTimer) clearInterval(discordRetryTimer); if (discordRpcClient) discordRpcClient.close(); });
   const enc = t => safeStorage.encryptString(t), dec = b => safeStorage.decryptString(b);
   spotify = spotifyApi.create({ file: path.join(app.getPath('userData'), 'spotify.bin'), enc, dec, open: u => shell.openExternal(u), clientId: () => S.spotifyId,
     onChange: v => { if (sw && !sw.isDestroyed()) sw.webContents.send('spotify', v); win.webContents.send('spotify', v); } });
