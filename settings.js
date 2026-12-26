@@ -64,7 +64,7 @@ function nav() {
     const [key, name, icon] = byId.get(id);
     return `<button class="ni ${key === page ? 'on' : ''}" data-p="${key}" data-search="${name} ${terms[key]}" aria-current="${key === page ? 'page' : 'false'}">${ico(icon, 18)}<span>${name}</span></button>`;
   }).join('')}</section>`).join('');
-  const logo = '<img class="brand-mark" src="build/icon.png" alt="">';
+  const logo = '<img class="brand-mark" src="assets/icon.png" alt="">';
   $('#side').innerHTML = `<div class="brand">${logo}<div>Nib<small>Settings</small></div></div><label class="nav-search"><svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m15.5 15.5 4.2 4.2"/></svg><input id="nav-page-search" type="search" aria-label="Search settings" placeholder="Find a setting…" value="${esc(navQuery)}"></label><div class="nav-groups">${groupMarkup}</div><div class="nav-empty" hidden>No matching setting.</div><div class="nav-foot">Changes save automatically</div>`;
   $('#side .nav-groups').scrollTop = navScrollTop;
   const applyFilter = () => {

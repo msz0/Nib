@@ -50,6 +50,12 @@ test('tray uses the Nib application icon with a PNG fallback', () => {
   assert.match(main, /new Tray\(trayIcon\(\)\)/);
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'build', 'icon.ico')));
   assert.ok(fs.existsSync(path.join(__dirname, '..', 'build', 'icon.png')));
+test('tray and Settings window use the Nib application icon', () => {
+  assert.match(main, /const W = 520, H = 400, APP_ICON = path\.join\(__dirname, 'assets', 'icon\.ico'\)/);
+  assert.match(main, /title: 'Settings', icon: APP_ICON/);
+  assert.match(main, /new Tray\(nativeImage\.createFromPath\(APP_ICON\)\)/);
+  assert.match(settings, /src="assets\/icon\.png"/);
+  assert.doesNotMatch(main, /catIcon/);
 });
 
 test('automatic Game Mode is removed while manual Game Mode remains available', () => {
