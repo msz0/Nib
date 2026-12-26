@@ -153,6 +153,14 @@ function openCalendar() {
   calendarWin.once('ready-to-show', () => { if (calendarWin && !calendarWin.isDestroyed()) calendarWin.show(); });
   calendarWin.loadFile(path.join(__dirname, 'calendar.html'));
 }
+function trayIcon() {
+  const candidates = [APP_ICON, path.join(__dirname, 'build', 'icon.png')];
+  for (const candidate of candidates) {
+    const image = nativeImage.createFromPath(candidate);
+    if (!image.isEmpty()) return image.resize({ width: 32, height: 32 });
+  }
+  throw new Error(`Could not load Nib tray icon: ${candidates.join(', ')}`);
+}
 if (!app.requestSingleInstanceLock()) app.quit();
 else app.whenReady().then(async () => {
   if (process.argv.includes('--at-login')) await new Promise(r => setTimeout(r, 5000));   // let Windows finish loading the desktop first
@@ -337,7 +345,7 @@ else app.whenReady().then(async () => {
 
   const { requireMinimumUpdate, versionAtLeast } = registerUpdater({ app, autoUpdater, ipcMain, dialog, send });
 
-  tray = new Tray(nativeImage.createFromPath(APP_ICON)); tray.setToolTip(S.name || 'Nib');
+  tray = new Tray(trayIcon()); tray.setToolTip(S.name || 'Nib');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Settings...', click: openSettings },
     gameModeItem = { label: 'Game Mode', type: 'checkbox', checked: false, click: m => setGameMode(m.checked) },
