@@ -424,8 +424,6 @@ else app.whenReady().then(async () => {
     if (m && spotify.connected() && m.source === 'spotify') {
       const api = await spotify.playing();
       if (api && api.title === m.title) m = { ...api, status: m.status, pos: m.pos, dur: m.dur, src: m.src, source: m.source, sourceId: m.sourceId, artUrl: m.artUrl || api.artUrl };
-    } else if (!m && spotify.connected()) {
-      m = await spotify.playing();
     }
     if (!m) return null;
     if (S.island.lyrics !== false && m.artist && !m.nopos) {
@@ -443,9 +441,7 @@ else app.whenReady().then(async () => {
     const position = Number(seconds);
     if (!Number.isFinite(position)) return false;
     const active = await media.nowPlaying(selectedMediaId);
-    if (active && active.source === 'spotify' && spotify.connected() && await spotify.seek(position)) return true;
-    if (active) return media.seek(position, active.sourceId);
-    return spotify.connected() ? spotify.seek(position) : false;
+    return active ? media.seek(position, active.sourceId) : false;
   });
   ipcMain.handle('media:volume:get', (_, sourceId) => require('./app-volume').get(sourceId));
   ipcMain.handle('media:volume:set', (_, sourceId, value) => require('./app-volume').set(sourceId, value));
@@ -939,9 +935,7 @@ else app.whenReady().then(async () => {
   ipcMain.handle('music:ctl', async (_, cmd) => {
     if (!['play', 'next', 'prev'].includes(cmd)) return false;
     const active = await media.nowPlaying(selectedMediaId);
-    if ((!active || (!active.sourceId && active.source === 'spotify')) && spotify.connected()) return spotify.control(cmd);
-    const r = await media.control(cmd, active && active.sourceId);
-    return r || (active && active.source === 'spotify' && spotify.connected() ? spotify.control(cmd) : false);
+    return active ? media.control(cmd, active.sourceId) : false;
   });
   const artCache = new Map();
   ipcMain.handle('art:get', async (_, url) => {

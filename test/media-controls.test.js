@@ -3,17 +3,43 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const media = require('../media');
 
 const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
 const island = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const spotify = fs.readFileSync(path.join(__dirname, '..', 'spotify.js'), 'utf8');
 
-test('Spotify API playback controls work when Windows has no media session', () => {
-  assert.match(main, /if \(\(!active \|\| \(!active\.sourceId && active\.source === 'spotify'\)\) && spotify\.connected\(\)\) return spotify\.control\(cmd\);/);
-  assert.match(spotify, /album: it\.album \? it\.album\.name : '', source: 'spotify'/);
+test('playback and seek commands target the selected Windows media session only', () => {
+  const control = main.slice(main.indexOf("ipcMain.handle('music:ctl'"), main.indexOf('const artCache'));
+  const seek = main.slice(main.indexOf("ipcMain.handle('media:seek'"), main.indexOf("ipcMain.handle('media:volume:get'"));
+  assert.match(control, /media\.nowPlaying\(selectedMediaId\)/);
+  assert.match(control, /return active \? media\.control\(cmd, active\.sourceId\) : false/);
+  assert.match(seek, /return active \? media\.seek\(position, active\.sourceId\) : false/);
+  assert.doesNotMatch(control + seek, /spotify\.(control|seek)/);
+  assert.doesNotMatch(spotify, /user-modify-playback-state|async function control|async function seek/);
+});
+
+test('media panel has a player switcher for active Windows sessions', () => {
+  assert.match(island, /const mediaPlayerSection = \(\) =>/);
+  assert.match(island, /Control player/);
+  assert.match(island, /Follow active session/);
+  assert.match(island, /mediaPlayers\.map\(player =>/);
+  assert.match(island, /nib\.mediaSelect\(selectedMediaId\)/);
+  assert.match(main, /ipcMain\.handle\('media:players', \(\) => media\.players\(\)\)/);
+});
+
+test('session picker names common and otherwise identifiable media apps', () => {
+  assert.equal(media.playerLabel('other', 'VideoLAN.VLC'), 'VLC');
+  assert.equal(media.playerLabel('other', 'Microsoft.ZuneMusic_8wekyb3d8bbwe!App'), 'Windows Media Player');
+  assert.equal(media.playerLabel('other', 'Acme.CustomPlayer!App'), 'Custom Player');
 });
 
 test('media controls use a generic equalizer icon instead of Spotify branding', () => {
   assert.match(main, /\['music', 'Media controls', 'Control Spotify or YouTube from one place', 'equalizer'\]/);
   assert.match(island, /const mediaBrandIcon = \(\) => isYouTube\(\) \? 'youtube' : 'equalizer'/);
+});
+
+test('now-playing discovery does not fall back to Spotify window-title scraping', () => {
+  assert.doesNotMatch(media.nowPlaying.toString(), /NzTitle/);
+  assert.doesNotMatch(main, /else if \(!m && spotify\.connected\(\)\)/);
 });

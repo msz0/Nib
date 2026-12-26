@@ -156,7 +156,13 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 .discord-panel{display:grid;gap:9px}.discord-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.08)}.discord-head>div{min-width:0}.discord-head b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.discord-head small{display:block;margin-top:3px;color:var(--dim);font-size:10px}.discord-count{flex:none;padding:4px 8px;border:1px solid rgba(88,101,242,.42);border-radius:11px;background:rgba(88,101,242,.12);color:#c7cbff;font-size:10px}
 .discord-roster{max-height:none;overflow:visible;padding:2px 9px;border-radius:13px;background:rgba(255,255,255,.045)}.discord-member{display:flex;align-items:center;gap:9px;min-height:40px;border-bottom:1px solid rgba(255,255,255,.065)}.discord-member:last-child{border-bottom:0}.discord-avatar{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:50%;background:#293044;color:#e3e5ff;font-size:10px;font-weight:700;object-fit:cover}.discord-member.speaking .discord-avatar{outline:2px solid #747fff;outline-offset:1px}.discord-member-copy{flex:1;min-width:0}.discord-member-copy b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}.discord-member-copy small{display:block;margin-top:2px;color:var(--dim);font-size:9.5px}.discord-member.speaking .discord-member-copy small{color:#bfc4ff}.discord-control[aria-pressed="true"]{background:rgba(88,101,242,.26);color:#e0e2ff}.discord-note{color:var(--dim);font-size:9.5px;line-height:1.35}
 [data-theme="light"] .discord-count{color:#3942a8;border-color:#5865f255}.discord-roster{background:rgba(255,255,255,.045)}[data-theme="light"] .discord-roster{background:rgba(25,38,58,.045)}[data-theme="light"] .discord-avatar{background:#e5e9fb;color:#323a88}[data-theme="light"] .discord-member.speaking .discord-member-copy small{color:#3942a8}
-.media-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.media-head .media-title{font-size:11px;color:var(--dim)}#mediaPlayer{max-width:170px;height:27px;padding:0 9px;border:0;border-radius:14px;background:color-mix(in srgb,var(--media-accent,#705c58) 32%,#27232a);color:var(--fg);font:600 11px "Segoe UI",sans-serif;outline:none}
+.media-player-section{display:grid;gap:7px;margin-bottom:8px;padding:10px 12px;border:1px solid rgba(255,255,255,.12);border-radius:12px;background:rgba(255,255,255,.035)}
+.media-player-copy b,.media-player-copy small{display:block}.media-player-copy b{font-size:12px}.media-player-copy small,.media-player-count{color:var(--dim);font-size:10px}
+.media-player-section #mediaPlayer{width:100%;max-width:none;height:34px;padding:0 10px;border:1px solid rgba(255,255,255,.14);border-radius:9px;background:#171a22;color:var(--fg);font:500 11px "Segoe UI",sans-serif;outline:none}
+.media-player-section #mediaPlayer:focus-visible{outline:2px solid var(--media-accent,#9bb0ff);outline-offset:2px}
+[data-theme="light"] .media-player-section{border-color:rgba(17,24,39,.14);background:rgba(17,24,39,.035)}
+[data-theme="light"] .media-player-section #mediaPlayer{border-color:rgba(17,24,39,.2);background:#fff;color:var(--fg)}
+.media-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.media-head .media-title{font-size:11px;color:var(--dim)}
 .mrow{display:flex;gap:12px;align-items:center}.mrow img,.mrow .noart{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:rgba(255,255,255,.08);display:grid;place-items:center}
 .mt{font-size:15px;font-weight:700}.lyr{margin:10px 0 6px;min-height:66px;line-height:1.4}.lyr div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .3s}
 #l0,#l2{font-size:12.5px;color:rgba(255,255,255,.4)}#l1{font-size:15px;font-weight:700;margin:2px 0}
@@ -985,6 +991,18 @@ window.addEventListener('message',event=>{
     },error=>reply(null,error.message||'Favorite could not be saved.'));
   }
 });
+const mediaPlayerSection = () => {
+  const selected = mediaPlayers.some(player => player.sourceId === selectedMediaId) ? selectedMediaId : '';
+  const options = mediaPlayers.map(player => `<option value="${esc(player.sourceId)}" ${player.sourceId === selected ? 'selected' : ''}>${esc(player.label)} — ${player.status}${player.title ? ` · ${esc(player.title.slice(0, 36))}` : ''}</option>`).join('');
+  const count = mediaPlayers.length;
+  return `<section class="media-player-section" aria-label="Media player selection">
+    <div class="media-player-copy"><b>Control player</b><small>Choose which app receives playback and seek controls.</small></div>
+    <select id="mediaPlayer" aria-label="Choose the app that receives media controls">
+      <option value="" ${selected ? '' : 'selected'}>Follow active session</option>${options}
+    </select>
+    <small class="media-player-count" id="mediaPlayerStatus">${count ? `${count} available ${count === 1 ? 'player' : 'players'}` : 'No media sessions found. Start playback in an app.'}</small>
+  </section>`;
+};
 const TPL = {
   home: () => `<div class="home-intro"><div><h2>My workspace</h2><p>Your essentials, one click away</p></div><span class="home-tag"><i class="home-dot"></i>Ready</span></div>` + statusCard() + marketSummaryCard() + (!releaseSeen() ? releaseCard() : '') + `<div class="tiles">${order().filter(on).slice(0,6).map(id=>(TILES[id]||(()=>pluginTile(id)))()).join('')}</div>`,
   weather: () => {
@@ -1019,10 +1037,10 @@ const TPL = {
     </div>`;
   },
   whatsnew: releasePage,
-  music: () => `<div class="media-head" style="position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:8px;padding:4px 0 8px;background:transparent"><span class="media-title" style="white-space:nowrap">Listening from</span><div style="position:relative;flex:1;min-width:0"><select id="mediaPlayer" aria-label="Select media player" style="appearance:none;display:block;width:100%;min-width:0;height:32px;padding:0 28px 0 11px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:#171a22;color:#eceef3;font:500 11px 'Segoe UI',sans-serif;text-overflow:ellipsis">${mediaPlayers.length ? mediaPlayers.map(p => `<option value="${esc(p.sourceId)}" ${p.sourceId === (selectedMediaId || np?.sourceId) ? 'selected' : ''}>${esc(p.label)}${p.title ? ' · ' + esc(p.title.slice(0, 20)) : ''}</option>`).join('') : '<option>Detecting players…</option>'}</select><span aria-hidden="true" style="position:absolute;right:9px;top:7px;pointer-events:none;color:rgba(255,255,255,.65);font-size:12px">⌄</span></div><details style="position:relative;flex:none"><summary style="list-style:none;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(255,255,255,.08)" title="App volume (not system volume)" aria-label="App volume">🔊</summary><aside style="position:absolute;z-index:10;right:0;top:38px;width:190px;max-width:calc(100vw - 32px);padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#171a22;box-shadow:0 8px 24px rgba(0,0,0,.4)"><div id="appVolumeName" style="font-size:11px;margin-bottom:6px">App volume</div><input id="appVolume" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" style="width:100%"><div id="appVolumeStatus" class="muted" style="font-size:10px;margin-top:4px">${esc(mediaVolumeMessage)}</div></aside></details></div><div class="mrow">${art ? `<img src="${art}">` : `<div class="noart">${ico('music', 24)}</div>`}<div style="min-width:0"><div class="mt" id="n1"></div><div class="muted" id="n2"></div><div class="muted media-source">${esc(mediaLabel())}</div></div></div>
+  music: () => `${mediaPlayerSection()}<div class="media-head"><span class="media-title">App volume</span><details style="position:relative;flex:none"><summary style="list-style:none;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(255,255,255,.08)" title="App volume (not system volume)" aria-label="App volume">🔊</summary><aside style="position:absolute;z-index:10;right:0;top:38px;width:190px;max-width:calc(100vw - 32px);padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#171a22;box-shadow:0 8px 24px rgba(0,0,0,.4)"><div id="appVolumeName" style="font-size:11px;margin-bottom:6px">App volume</div><input id="appVolume" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" style="width:100%"><div id="appVolumeStatus" class="muted" style="font-size:10px;margin-top:4px">${esc(mediaVolumeMessage)}</div></aside></details></div><div class="mrow">${art ? `<img src="${art}">` : `<div class="noart">${ico('music', 24)}</div>`}<div style="min-width:0"><div class="mt" id="n1"></div><div class="muted" id="n2"></div><div class="muted media-source">${esc(mediaLabel())}</div></div></div>
     <div class="lyr" style="max-height:34px;overflow:hidden;font-size:10px;line-height:1.15"><div id="l0"></div><div id="l1"></div><div id="l2"></div></div>
     <div class="prog"><span id="pt">0:00</span><div class="bar" id="mediaProgress" title="Seek" role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="${np?.dur || 0}" aria-valuenow="${Math.round(npPos())}"><i id="pf"></i></div><span id="pr">0:00</span></div>
-    <div class="ctl"><button data-a="mctl" data-k="prev">${ico('prev', 20)}</button><button class="big" data-a="mctl" data-k="play" id="pp">${ico('play', 20)}</button><button data-a="mctl" data-k="next">${ico('next', 20)}</button></div>
+    <div class="ctl"><button data-a="mctl" data-k="prev" ${np?.sourceId ? '' : 'disabled'}>${ico('prev', 20)}</button><button class="big" data-a="mctl" data-k="play" id="pp" ${np?.sourceId ? '' : 'disabled'}>${ico('play', 20)}</button><button data-a="mctl" data-k="next" ${np?.sourceId ? '' : 'disabled'}>${ico('next', 20)}</button></div>
     `,
   screen: () => `<div class="muted" style="margin-bottom:10px">Choose a screen tool</div><div class="row"><button class="s pri" data-a="screenTool" data-k="color">Pick HEX</button><button class="s" data-a="screenTool" data-k="ocr">Text OCR</button><button class="s" data-a="screenTool" data-k="draw">Draw</button></div>`,
   voice: () => `<div class="muted" id="voiceStatus">Recordings are stored privately in Nib.</div>
@@ -1343,7 +1361,18 @@ const ACT = {
       if (result.status) updateDiscordStatus(result.status);
     } catch (error) { alert(error.message || 'Discord voice setting could not be changed.'); }
   },
-  mctl: async d => { await nib.music(d.k); setTimeout(() => { if (!pollBusy) pollNP2(); }, 500); },
+  mctl: async d => {
+    try {
+      const ok = await nib.music(d.k);
+      const status = $('#mediaPlayerStatus');
+      if (status) status.textContent = ok ? 'Control sent to the selected media session.' : 'The selected media session did not accept that control.';
+      setTimeout(() => { if (!pollBusy) pollNP2(); }, 500);
+    } catch (error) {
+      const status = $('#mediaPlayerStatus');
+      if (status) status.textContent = 'Media control failed: ' + error.message;
+      console.error('[Nib media] Control failed:', error);
+    }
+  },
   tidy: async () => fm(await nib.tidy()), undo: async () => fm(await nib.undo()),
   fmin: d => setSel(+d.m), fstart: () => { focusMin = fSel; focusEnd = Date.now() + focusMin * 60000; paintPin(); layout(); }, fstop: () => { focusEnd = 0; paintPin(); layout(); }, fadd: () => { focusEnd += 5 * 60000; focusMin += 5; paintPin(); },
   allow: () => answer('allow'), deny: () => answer('deny'), dismiss: () => goIdle(),
@@ -1453,8 +1482,12 @@ let pollBusy = false; const pollNP2 = async () => { pollBusy = true; np = await 
 document.addEventListener('change', e => {
   if(e.target.id==='vmInput'){localStorage.setItem('nib:mic',e.target.value);voiceMsg('New recordings will use '+e.target.selectedOptions[0]?.text+'.');}
   if(e.target.id==='vmOutput'){localStorage.setItem('nib:output',e.target.value);voiceMsg('Memo playback will use '+e.target.selectedOptions[0]?.text+'.');}
-  if(e.target.id==='mediaPlayer' && e.target.value && !e.target.value.startsWith('Detecting')) {
-    selectedMediaId = e.target.value; nib.mediaSelect(selectedMediaId); pollNP2();
+  if(e.target.id==='mediaPlayer') {
+    selectedMediaId = e.target.value;
+    nib.mediaSelect(selectedMediaId).then(pollNP2).catch(error => {
+      const status = $('#mediaPlayerStatus');
+      if (status) status.textContent = 'Could not switch media players: ' + error.message;
+    });
   }
   if(e.target.id==='appVolume') {
     const source = np?.sourceId, next = Number(e.target.value), status = $('#appVolumeStatus');
