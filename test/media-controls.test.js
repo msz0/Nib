@@ -25,6 +25,13 @@ test('scrubbing the progress bar does not start dragging the island', () => {
   assert.match(island, /document\.addEventListener\('pointerup', e => \{[\s\S]*?nib\.mediaSeek\(seconds\)/);
 });
 
+test('switching media players updates immediately and ignores stale poll results', () => {
+  assert.match(island, /mediaSelectionRevision = 0/);
+  assert.match(island, /const revision = \+\+mediaSelectionRevision/);
+  assert.match(island, /title: player\.title,[\s\S]*?sourceId: player\.sourceId/);
+  assert.match(island, /if \(revision !== mediaSelectionRevision\) return/);
+});
+
 test('media panel has a player switcher for active Windows sessions', () => {
   assert.match(island, /const mediaPlayerSection = \(\) =>/);
   assert.match(island, /Control player/);

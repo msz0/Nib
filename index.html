@@ -604,7 +604,7 @@ const tier = m => TIERS.find(t => m <= t[0]);
 let S = { widgets: [], apps: [], custom: [], zones: [], ...DEF }, CAT = { apps: [], widgets: [], icons: { fill: {}, stroke: {} } };
 let state = 'idle', look = 'idle', pend = 0, stTitle = '', stSub = '', tab = 'home', hover = false, pinned = false, dragging = false, wasOpen = false, gameMode = false;
 let snd = true, t0 = 0, idleT, leaveT, ctx, focusEnd = 0, fSel = 25, focusMin = 25, cx = 0, cy = 0, lastMove = performance.now(), dizzyUntil = 0;
-let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaScrubbing = false, mediaSeekBar = null, evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
+let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaSelectionRevision = 0, mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaScrubbing = false, mediaSeekBar = null, evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
 let voiceRecorder = null, voiceParts = [], voiceStream = null;
 let discordState = { connected: false, authorized: false, connecting: false, error: '', channel: null, users: [], voiceSettings: { mute: false, deaf: false } };
 let memoAudio = null, memoPlaying = '', currentOutput = 'default';
@@ -1270,9 +1270,12 @@ async function refreshMediaPlayers() {
 }
 async function pollNP() {
   if (on('music') || S.island.music !== false) {
-    const was = playing(), r = await nib.np(); np = r; npAt = performance.now(); applyMediaBrandColor(); if (r && r.artUrl) loadArt(r.artUrl); else if (!r || !r.artUrl) { art = ''; artUrl = ''; clearMediaArtwork(); applyMediaBrandColor(); }
-    refreshMediaPlayers();
-    paintNP(); paintMus(); if (was !== playing() || (wasOpen && tab === 'home')) { layout(); if (wasOpen && tab === 'home') paintPin(); }
+    const revision = mediaSelectionRevision, was = playing(), r = await nib.np();
+    if (revision === mediaSelectionRevision) {
+      np = r; npAt = performance.now(); applyMediaBrandColor(); if (r && r.artUrl) loadArt(r.artUrl); else if (!r || !r.artUrl) { art = ''; artUrl = ''; clearMediaArtwork(); applyMediaBrandColor(); }
+      refreshMediaPlayers();
+      paintNP(); paintMus(); if (was !== playing() || (wasOpen && tab === 'home')) { layout(); if (wasOpen && tab === 'home') paintPin(); }
+    }
   }
   setTimeout(pollNP, (tab === 'music' && wasOpen) || playing() ? 1500 : 3500);
 }
@@ -1503,7 +1506,17 @@ async function refreshMediaVolume() {
   } else mediaVolumeMessage = result.error || 'App volume is unavailable.';
   if (status) status.textContent = mediaVolumeMessage;
 }
-let pollBusy = false; const pollNP2 = async () => { pollBusy = true; np = await nib.np(); npAt = performance.now(); applyMediaBrandColor(); if (np?.artUrl) loadArt(np.artUrl); else { art = ''; artUrl = ''; clearMediaArtwork(); applyMediaBrandColor(); } refreshMediaPlayers(); paintNP(); paintMus(); refreshMediaVolume(); layout(); pollBusy = false; };
+let pollBusy = 0; const pollNP2 = async () => {
+  const revision = mediaSelectionRevision;
+  pollBusy++;
+  try {
+    const next = await nib.np();
+    if (revision !== mediaSelectionRevision) return;
+    np = next; npAt = performance.now(); applyMediaBrandColor();
+    if (np?.artUrl) loadArt(np.artUrl); else { art = ''; artUrl = ''; clearMediaArtwork(); applyMediaBrandColor(); }
+    refreshMediaPlayers(); paintNP(); paintMus(); refreshMediaVolume(); layout();
+  } finally { pollBusy--; }
+};
 document.addEventListener('change', e => {
   if(e.target.id==='vmInput'){localStorage.setItem('nib:mic',e.target.value);voiceMsg('New recordings will use '+e.target.selectedOptions[0]?.text+'.');}
   if(e.target.id==='vmOutput'){localStorage.setItem('nib:output',e.target.value);voiceMsg('Memo playback will use '+e.target.selectedOptions[0]?.text+'.');}
@@ -1563,15 +1576,39 @@ document.addEventListener('click', e => {
     const previous = selectedMediaId;
     const next = playerChoice.dataset.mediaPlayer || '';
     const picker = playerChoice.closest('.media-player-picker');
-    const status = picker?.querySelector('#mediaPlayerStatus');
+    const previousNowPlaying = np, previousArt = art, previousArtUrl = artUrl;
+    const revision = ++mediaSelectionRevision;
     selectedMediaId = next;
-    if (status) status.textContent = next ? 'Switching media player…' : 'Following active session…';
+    const player = mediaPlayers.find(item => item.sourceId === next);
+    if (player) {
+      const samePlayer = np?.sourceId === next;
+      np = {
+        ...(samePlayer ? np : {}),
+        title: player.title,
+        artist: player.artist,
+        status: player.status,
+        source: player.source,
+        src: player.sourceId,
+        sourceId: player.sourceId,
+        pos: samePlayer ? np.pos : 0,
+        dur: samePlayer ? np.dur : 0,
+        artUrl: samePlayer ? np.artUrl : ''
+      };
+      npAt = performance.now();
+      if (!samePlayer) { art = ''; artUrl = ''; clearMediaArtwork(); }
+      paintNP(); paintMus();
+    }
+    if (picker) picker.open = false;
+    if (wasOpen && tab === 'music') paintPin();
+    else layout();
     nib.mediaSelect(next).then(async () => {
-      if (picker) picker.open = false;
+      if (revision !== mediaSelectionRevision) return;
       await pollNP2();
     }).catch(error => {
+      if (revision !== mediaSelectionRevision) return;
       selectedMediaId = previous;
-      if (status) status.textContent = 'Could not switch media players: ' + error.message;
+      np = previousNowPlaying; art = previousArt; artUrl = previousArtUrl;
+      applyMediaBrandColor(); paintNP(); paintMus(); layout();
       console.error('[Nib media] Player selection failed:', error);
     });
     return;
