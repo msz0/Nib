@@ -26,6 +26,15 @@ test('island transparency affects its surface without fading content or themed e
   assert.doesNotMatch(html, /\[data-theme="(?:light|custom|night)"\] #clip\{background:/);
 });
 
+test('resting island measures its content and clamps to the available viewport', () => {
+  const layout = html.slice(html.indexOf('function layout()'), html.indexOf('let overlayHeightLimit'));
+  assert.match(layout, /slotTextWidth\(L, left\)/);
+  assert.match(layout, /window\.innerWidth - 24/);
+  assert.match(layout, /visibleChipWidth/);
+  assert.match(html, /window\.addEventListener\('resize', \(\) => \{ if \(!wasOpen\) layout\(\); \}\)/);
+  assert.match(html, /\.slot\{min-width:0;overflow:hidden;text-overflow:ellipsis/);
+});
+
 test('cherry blossoms remain visible on custom colors and at folded size', () => {
   assert.match(html, /#island\[data-blossoms="on"\] #weather-sky\{opacity:\.52\}/);
   assert.match(html, /\.season-particle\.blossom\{[^}]*drop-shadow\(0 1px 1px #24101ddd\) drop-shadow\(0 0 2px #fff9\)/);
