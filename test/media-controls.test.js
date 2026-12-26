@@ -6,6 +6,7 @@ const path = require('node:path');
 const media = require('../media');
 
 const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
+const mediaSource = fs.readFileSync(path.join(__dirname, '..', 'media.js'), 'utf8');
 const island = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
 const spotify = fs.readFileSync(path.join(__dirname, '..', 'spotify.js'), 'utf8');
 
@@ -15,6 +16,8 @@ test('playback and seek commands target the selected Windows media session only'
   assert.match(control, /media\.nowPlaying\(selectedMediaId\)/);
   assert.match(control, /return active \? media\.control\(cmd, active\.sourceId\) : false/);
   assert.match(seek, /return active \? media\.seek\(position, active\.sourceId\) : false/);
+  assert.match(mediaSource, /TicksPerSecond\);\$r=NzAw \(\$s\.TryChangePlaybackPositionAsync\(\$ticks\)\)/);
+  assert.doesNotMatch(mediaSource, /TryChangePlaybackPositionAsync\(\[TimeSpan\]/);
   assert.doesNotMatch(control + seek, /spotify\.(control|seek)/);
   assert.doesNotMatch(spotify, /user-modify-playback-state|async function control|async function seek/);
 });
