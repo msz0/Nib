@@ -19,6 +19,12 @@ test('playback and seek commands target the selected Windows media session only'
   assert.doesNotMatch(spotify, /user-modify-playback-state|async function control|async function seek/);
 });
 
+test('scrubbing the progress bar does not start dragging the island', () => {
+  const drag = island.slice(island.indexOf("isl.addEventListener('pointerdown'"), island.indexOf("isl.addEventListener('pointermove'"));
+  assert.match(drag, /closest\('button,input,textarea,select,a,#menuBox,\[data-a\],#mediaProgress'\)/);
+  assert.match(island, /document\.addEventListener\('pointerup', e => \{[\s\S]*?nib\.mediaSeek\(seconds\)/);
+});
+
 test('media panel has a player switcher for active Windows sessions', () => {
   assert.match(island, /const mediaPlayerSection = \(\) =>/);
   assert.match(island, /Control player/);

@@ -1693,7 +1693,7 @@ let dragSt = null, noClick = false;
 nib.onPos(p => { if (p.free !== posInfo.free || p.up !== posInfo.up || p.attached !== posInfo.attached) { posInfo = p; layout(); } });
 $('#nav').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 isl.addEventListener('pointerdown', e => {
-  if (gameMode || e.button !== 0 || (S.island && S.island.lock) || e.target.closest('button,input,textarea,select,a,#menuBox,[data-a]')) return;
+  if (gameMode || e.button !== 0 || (S.island && S.island.lock) || e.target.closest('button,input,textarea,select,a,#menuBox,[data-a],#mediaProgress')) return;
   dragSt = { id: e.pointerId, x: e.screenX, y: e.screenY };
 });
 isl.addEventListener('pointermove', e => {
