@@ -47,7 +47,10 @@ test('per-app volume opens a horizontal slider from the playback controls', () =
   assert.match(island, /media-volume-widget\[open\] \.media-volume-popover/);
   assert.match(island, /id="appVolume" class="media-volume-range" type="range"/);
   assert.match(island, /media-volume-popover input\[type=range\]\.media-volume-range/);
-  assert.match(island, /class="ctl">[\s\S]*?data-k="next"[\s\S]*?class="media-volume-widget"/);
+  assert.match(island, /\.ctl\{position:relative;display:flex;align-items:center;justify-content:center/);
+  assert.match(island, /class="ctl"><div class="ctl-transport">[\s\S]*?data-k="next"/);
+  assert.match(island, /media-volume-widget\{position:absolute;top:50%;right:0/);
+  assert.match(island, /\.media-volume-popover\{[^}]*border-radius:999px[^}]*backdrop-filter:blur/);
   assert.match(island, /writing-mode:horizontal-tb;direction:ltr/);
   assert.doesNotMatch(island, /writing-mode:vertical-lr;direction:rtl/);
   assert.match(island, /trigger\.innerHTML = mediaVolumeIcon\(\)/);
