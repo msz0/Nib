@@ -154,7 +154,7 @@ function openCalendar() {
   calendarWin.loadFile(path.join(__dirname, 'calendar.html'));
 }
 function trayIcon() {
-  const candidates = [APP_ICON, path.join(__dirname, 'build', 'icon.png')];
+  const candidates = [APP_ICON, path.join(__dirname, 'assets', 'icon.png')];
   for (const candidate of candidates) {
     const image = nativeImage.createFromPath(candidate);
     if (!image.isEmpty()) return image.resize({ width: 32, height: 32 });
