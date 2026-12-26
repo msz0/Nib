@@ -24,7 +24,12 @@ test('media panel has a player switcher for active Windows sessions', () => {
   assert.match(island, /Control player/);
   assert.match(island, /Follow active session/);
   assert.match(island, /mediaPlayers\.map\(player =>/);
-  assert.match(island, /nib\.mediaSelect\(selectedMediaId\)/);
+  assert.match(island, /class="media-player-picker"/);
+  assert.match(island, /data-media-player=/);
+  assert.match(island, /nib\.mediaSelect\(next\)/);
+  assert.match(island, /picker\.open = false/);
+  assert.match(island, /@media\(max-width:340px\)\{\.media-player-trigger/);
+  assert.doesNotMatch(island, /id="mediaPlayer"/);
   assert.match(main, /ipcMain\.handle\('media:players', \(\) => media\.players\(\)\)/);
 });
 
