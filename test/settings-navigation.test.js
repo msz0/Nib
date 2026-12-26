@@ -42,6 +42,14 @@ test('dashboard scroll containers keep stable native scrolling without visible s
   assert.doesNotMatch(css, /\.nav-groups\{[^}]*scroll-behavior:smooth/);
 });
 
+test('tray uses the Nib application icon with a PNG fallback', () => {
+  assert.match(main, /const W = 520, H = 400, APP_ICON = path\.join\(__dirname, 'build', 'icon\.ico'\)/);
+  assert.match(main, /title: 'Settings', icon: APP_ICON/);
+  assert.match(main, /const candidates = \[APP_ICON, path\.join\(__dirname, 'build', 'icon\.png'\)\]/);
+  assert.match(main, /if \(!image\.isEmpty\(\)\) return image\.resize\(\{ width: 32, height: 32 \}\)/);
+  assert.match(main, /new Tray\(trayIcon\(\)\)/);
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'build', 'icon.ico')));
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'build', 'icon.png')));
 test('tray and Settings window use the Nib application icon', () => {
   assert.match(main, /const W = 520, H = 400, APP_ICON = path\.join\(__dirname, 'assets', 'icon\.ico'\)/);
   assert.match(main, /title: 'Settings', icon: APP_ICON/);
