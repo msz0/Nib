@@ -6,6 +6,7 @@ const path = require('node:path');
 
 const settings = fs.readFileSync(path.join(__dirname, '..', 'settings.js'), 'utf8');
 const css = fs.readFileSync(path.join(__dirname, '..', 'settings.css'), 'utf8');
+const main = fs.readFileSync(path.join(__dirname, '..', 'main.js'), 'utf8');
 
 test('settings navigation preserves sidebar and per-page scroll positions', () => {
   assert.match(settings, /const pageScroll = Object\.create\(null\)/);
@@ -13,6 +14,8 @@ test('settings navigation preserves sidebar and per-page scroll positions', () =
   assert.match(settings, /pageScroll\[page\] = \$\('#main'\)\.scrollTop/);
   assert.match(settings, /m\.scrollTop = pageScroll\[page\] \|\| 0/);
   assert.match(settings, /if \(nextPage === page\) return/);
+  assert.match(settings, /src="nib-icon\.svg"/);
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'nib-icon.svg')));
 });
 
 test('Discord has its own Settings page and icon while Connections keeps calendar and Claude', () => {
@@ -29,6 +32,14 @@ test('Discord has its own Settings page and icon while Connections keeps calenda
   assert.doesNotMatch(connectionsPage, /Application Client ID|Show voice avatars/);
   assert.match(connectionsPage, /appleCalendarPanel\(\), googleCalendarPanel\(\)/);
   assert.match(connectionsPage, /Claude Code/);
+});
+
+test('system tray loads a valid Nib icon before falling back', () => {
+  assert.match(main, /function trayIcon\(\)/);
+  assert.match(main, /build', 'icon\.png/);
+  assert.match(main, /nib-icon\.svg/);
+  assert.match(main, /return image\.resize\(\{ width: 32, height: 32 \}\)/);
+  assert.match(main, /new Tray\(trayIcon\(\)\)/);
 });
 
 test('dashboard scroll containers keep stable native scrolling without visible scrollbars', () => {

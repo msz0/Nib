@@ -153,7 +153,7 @@ function openCalendar() {
   calendarWin.once('ready-to-show', () => { if (calendarWin && !calendarWin.isDestroyed()) calendarWin.show(); });
   calendarWin.loadFile(path.join(__dirname, 'calendar.html'));
 }
-function catIcon() {   // 16x16 cat head, drawn in code (BGRA)
+function catIcon() {   // 16x16 cat head, drawn in code (RGBA)
   const px = Buffer.alloc(16 * 16 * 4);
   const tri = (p, a, b, c) => { const s = (u, v, w) => (u[0] - w[0]) * (v[1] - w[1]) - (v[0] - w[0]) * (u[1] - w[1]); const d1 = s(p, a, b), d2 = s(p, b, c), d3 = s(p, c, a); return !((d1 < 0 || d2 < 0 || d3 < 0) && (d1 > 0 || d2 > 0 || d3 > 0)); };
   for (let y = 0; y < 16; y++) for (let x = 0; x < 16; x++) {
@@ -161,9 +161,20 @@ function catIcon() {   // 16x16 cat head, drawn in code (BGRA)
     const on = ((p[0] - 8) / 6.6) ** 2 + ((p[1] - 9.5) / 5.4) ** 2 < 1 || tri(p, [1.5, 7], [2.5, .8], [7, 4]) || tri(p, [14.5, 7], [13.5, .8], [9, 4]);
     if (!on) continue;
     const eye = (x === 5 || x === 10) && y >= 8 && y <= 10, o = (y * 16 + x) * 4;
-    const [r, g, b] = eye ? [26, 29, 38] : [230, 207, 114]; px[o] = b; px[o + 1] = g; px[o + 2] = r; px[o + 3] = 255;
+    const [r, g, b] = eye ? [26, 29, 38] : [230, 207, 114]; px[o] = r; px[o + 1] = g; px[o + 2] = b; px[o + 3] = 255;
   }
   return nativeImage.createFromBitmap(px, { width: 16, height: 16 });
+}
+function trayIcon() {
+  const candidates = [
+    path.join(__dirname, 'build', 'icon.png'),
+    path.join(__dirname, 'nib-icon.svg')
+  ];
+  for (const candidate of candidates) {
+    const image = nativeImage.createFromPath(candidate);
+    if (!image.isEmpty()) return image.resize({ width: 32, height: 32 });
+  }
+  return catIcon();
 }
 
 if (!app.requestSingleInstanceLock()) app.quit();
@@ -379,7 +390,7 @@ else app.whenReady().then(async () => {
 
   const { requireMinimumUpdate, versionAtLeast } = registerUpdater({ app, autoUpdater, ipcMain, dialog, send });
 
-  tray = new Tray(catIcon()); tray.setToolTip(S.name || 'Nib');
+  tray = new Tray(trayIcon()); tray.setToolTip(S.name || 'Nib');
   tray.setContextMenu(Menu.buildFromTemplate([
     { label: 'Settings...', click: openSettings },
     gameModeItem = { label: 'Game Mode', type: 'checkbox', checked: false, click: m => setGameMode(m.checked, 'manual') },
