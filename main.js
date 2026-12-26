@@ -230,7 +230,7 @@ else app.whenReady().then(async () => {
   };
   let beatAt = Date.now(), rebuilding = false, lastRebuild = 0, streak = 0;
   const makeWindow = () => {
-    const w = new BrowserWindow({ width: W, height: H, frame: false, transparent: true, resizable: false, focusable: true, skipTaskbar: true,
+    const w = new BrowserWindow({ width: W, height: H, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, focusable: true, skipTaskbar: true,
       // TOOLWINDOW behavior on Windows: keep the persistent island out of Alt+Tab / taskbar.
       ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),
       alwaysOnTop: true, hasShadow: false, show: false,
