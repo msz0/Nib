@@ -39,21 +39,20 @@ test('switching media players updates immediately and ignores stale poll results
   assert.match(island, /if \(revision !== mediaSelectionRevision\) return/);
 });
 
-test('per-app volume opens a horizontal slider from the playback controls', () => {
+test('per-app volume reveals inline on hover and the icon toggles mute', () => {
   const polling = island.slice(island.indexOf('async function pollNP()'), island.indexOf('let calT;'));
   assert.match(island, /class="media-volume-widget"/);
-  assert.match(island, /media-volume-widget:hover \.media-volume-popover/);
-  assert.match(island, /media-volume-widget:focus-within \.media-volume-popover/);
-  assert.match(island, /media-volume-widget\[open\] \.media-volume-popover/);
+  assert.match(island, /media-volume-widget:hover input\[type=range\]\.media-volume-range/);
+  assert.match(island, /media-volume-widget:focus-within input\[type=range\]\.media-volume-range/);
   assert.match(island, /id="appVolume" class="media-volume-range" type="range"/);
-  assert.match(island, /media-volume-popover input\[type=range\]\.media-volume-range/);
   assert.match(island, /\.ctl\{position:relative;display:flex;align-items:center;justify-content:center/);
   assert.match(island, /class="ctl"><div class="ctl-transport">[\s\S]*?data-k="next"/);
   assert.match(island, /media-volume-widget\{position:absolute;top:50%;right:0/);
-  assert.match(island, /\.media-volume-popover\{[^}]*border-radius:999px[^}]*backdrop-filter:blur/);
-  assert.match(island, /writing-mode:horizontal-tb;direction:ltr/);
-  assert.doesNotMatch(island, /writing-mode:vertical-lr;direction:rtl/);
-  assert.match(island, /trigger\.innerHTML = mediaVolumeIcon\(\)/);
+  assert.match(island, /flex-direction:row-reverse/);
+  assert.match(island, /id="appVolumeToggle" data-a="appVolumeToggle"/);
+  assert.match(island, /const next = mediaAppVolume > 0 \? 0 : Math\.max\(1, lastAppVolume \|\| 50\)/);
+  assert.match(island, /nib\.mediaVolumeSet\(source, next \/ 100\)/);
+  assert.match(island, /trigger\.innerHTML = mediaVolumeIcon\(percent\)/);
   assert.match(island, /closest\('button,input,textarea,select,a,summary,#menuBox/);
   assert.doesNotMatch(island, /title="App volume \(not system volume\)"/);
   assert.match(polling, /refreshMediaVolume\(\)/);

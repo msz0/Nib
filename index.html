@@ -181,20 +181,18 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 [data-theme="light"] .media-player-option-icon{background:rgba(17,24,39,.06)}
 @media(max-width:340px){.media-player-trigger{max-width:42px;padding:0 10px}.media-player-trigger-label{display:none}.media-player-option-status{display:none}}
 .media-body{min-width:0}.media-body-main{min-width:0}
-.media-volume-widget{position:absolute;top:50%;right:0;transform:translateY(-50%);display:flex;align-items:center;justify-content:center;width:38px;height:34px}
-.media-volume-trigger{display:grid;place-items:center;flex:none;width:34px;height:34px;margin:0;padding:0;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--dim);cursor:pointer;list-style:none}
-.media-volume-trigger::-webkit-details-marker{display:none}
-.media-volume-trigger:hover,.media-volume-trigger:focus-visible,.media-volume-widget[open] .media-volume-trigger{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:var(--media-accent,#b8c5d5)}
+.media-volume-widget{position:absolute;top:50%;right:0;transform:translateY(-50%);display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:8px;width:38px;height:34px;transition:width .18s ease;z-index:2}
+.media-volume-widget:hover,.media-volume-widget:focus-within{width:124px}
+.media-volume-trigger{display:grid;place-items:center;flex:none;width:34px;height:34px;margin:0;padding:0;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--dim);cursor:pointer}
+.media-volume-trigger:hover,.media-volume-trigger:focus-visible{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:var(--media-accent,#b8c5d5)}
+.media-volume-trigger:disabled{opacity:.42;cursor:not-allowed}
 .media-volume-icon{display:block;width:16px;height:16px}
-.media-volume-popover{display:none;position:absolute;z-index:30;right:0;bottom:calc(100% + 7px);flex-direction:row;align-items:center;gap:8px;width:min(188px,calc(100vw - 40px));height:46px;padding:0 12px;border:1px solid rgba(255,255,255,.24);border-radius:999px;background:rgba(22,28,38,.66);color:var(--fg);box-shadow:0 12px 30px rgba(0,0,0,.24),inset 0 1px 0 rgba(255,255,255,.16);backdrop-filter:blur(16px) saturate(155%);-webkit-backdrop-filter:blur(16px) saturate(155%)}
-.media-volume-widget:hover .media-volume-popover,.media-volume-widget:focus-within .media-volume-popover,.media-volume-widget[open] .media-volume-popover{display:flex}
-.media-volume-popover input[type=range].media-volume-range{-webkit-appearance:none;appearance:none;flex:1;width:auto;min-width:60px;height:16px;margin:0;padding:0;border:0;accent-color:var(--media-accent,#b8c5d5);cursor:pointer;writing-mode:horizontal-tb;direction:ltr;touch-action:pan-y}
+.media-volume-widget input[type=range].media-volume-range{flex:0 0 0;width:0;min-width:0;max-width:0;height:14px;margin:0;padding:0;border:0;opacity:0;visibility:hidden;pointer-events:none;accent-color:var(--media-accent,#b8c5d5);cursor:pointer;transition:width .18s ease,opacity .12s ease;touch-action:pan-y}
+.media-volume-widget:hover input[type=range].media-volume-range,.media-volume-widget:focus-within input[type=range].media-volume-range{flex:0 0 82px;width:82px;max-width:82px;opacity:1;visibility:visible;pointer-events:auto}
 .media-volume-range:focus-visible{outline:2px solid var(--media-accent,#9bb0ff);outline-offset:3px;border-radius:999px}
 .media-volume-range:disabled{opacity:.42;cursor:not-allowed}
-.media-volume-value{flex:none;width:29px;color:var(--dim);font-size:9px;font-variant-numeric:tabular-nums;text-align:right}
+.media-volume-trigger:disabled:hover{border-color:transparent;background:transparent;color:var(--dim)}
 .media-volume-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
-[data-theme="light"] .media-volume-popover{border-color:rgba(255,255,255,.65);background:rgba(255,255,255,.68);box-shadow:0 12px 28px rgba(17,24,39,.14),inset 0 1px 0 rgba(255,255,255,.8)}
-[data-theme="light"] .media-volume-trigger:hover,[data-theme="light"] .media-volume-trigger:focus-visible,[data-theme="light"] .media-volume-widget[open] .media-volume-trigger{border-color:rgba(17,24,39,.13);background:rgba(17,24,39,.06)}
 .mrow{display:flex;gap:12px;align-items:center}.mrow img,.mrow .noart{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:rgba(255,255,255,.08);display:grid;place-items:center}
 .mt{font-size:15px;font-weight:700}.lyr{margin:10px 0 6px;min-height:66px;line-height:1.4}.lyr div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .3s}
 #l0,#l2{font-size:12.5px;color:rgba(255,255,255,.4)}#l1{font-size:15px;font-weight:700;margin:2px 0}
@@ -626,7 +624,7 @@ const tier = m => TIERS.find(t => m <= t[0]);
 let S = { widgets: [], apps: [], custom: [], zones: [], ...DEF }, CAT = { apps: [], widgets: [], icons: { fill: {}, stroke: {} } };
 let state = 'idle', look = 'idle', pend = 0, stTitle = '', stSub = '', tab = 'home', hover = false, pinned = false, dragging = false, wasOpen = false, gameMode = false;
 let snd = true, t0 = 0, idleT, leaveT, ctx, focusEnd = 0, fSel = 25, focusMin = 25, cx = 0, cy = 0, lastMove = performance.now(), dizzyUntil = 0;
-let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaSelectionRevision = 0, mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaScrubbing = false, evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
+let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaSelectionRevision = 0, mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, lastAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaVolumePending = false, appVolumeRevision = 0, mediaScrubbing = false, evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
 let voiceRecorder = null, voiceParts = [], voiceStream = null;
 let discordState = { connected: false, authorized: false, connecting: false, error: '', channel: null, users: [], voiceSettings: { mute: false, deaf: false } };
 let memoAudio = null, memoPlaying = '', currentOutput = 'default';
@@ -1030,7 +1028,7 @@ window.addEventListener('message',event=>{
   }
 });
 const mediaPlayerIcon = player => ['chrome', 'msedge', 'firefox'].includes(player?.source) ? 'browser' : 'equalizer';
-const mediaVolumeIcon = () => `<svg class="media-volume-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/>${mediaAppVolume <= 0 ? '<path d="m16 9 5 6m0-6-5 6"/>' : `<path d="M15 9a5 5 0 0 1 0 6"/>${mediaAppVolume > 50 ? '<path d="M18 6a9 9 0 0 1 0 12"/>' : ''}`}</svg>`;
+const mediaVolumeIcon = (value = mediaAppVolume) => `<svg class="media-volume-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/>${value <= 0 ? '<path d="m16 9 5 6m0-6-5 6"/>' : `<path d="M15 9a5 5 0 0 1 0 6"/>${value > 50 ? '<path d="M18 6a9 9 0 0 1 0 12"/>' : ''}`}</svg>`;
 const mediaPlayerSection = () => {
   const selected = mediaPlayers.some(player => player.sourceId === selectedMediaId) ? selectedMediaId : '';
   const count = mediaPlayers.length;
@@ -1092,14 +1090,11 @@ const TPL = {
     </div></div>
     <div class="prog"><span id="pt">0:00</span><input class="bar" id="mediaProgress" type="range" min="0" max="${np?.dur || 0}" step="0.1" value="${np?.dur ? Math.min(npPos(), np.dur) : 0}" style="--progress:${np?.dur ? Math.min(100, npPos() / np.dur * 100) : 0}%" title="Seek" aria-label="Playback position" aria-valuetext="${tm(npPos())} of ${tm(np?.dur || 0)}" ${np?.sourceId && np?.dur ? '' : 'disabled'}><span id="pr">0:00</span></div>
     <div class="ctl"><div class="ctl-transport"><button data-a="mctl" data-k="prev" ${np?.sourceId ? '' : 'disabled'}>${ico('prev', 20)}</button><button class="big" data-a="mctl" data-k="play" id="pp" ${np?.sourceId ? '' : 'disabled'}>${ico('play', 20)}</button><button data-a="mctl" data-k="next" ${np?.sourceId ? '' : 'disabled'}>${ico('next', 20)}</button></div>
-      <details class="media-volume-widget" title="${esc(mediaVolumeMessage)}">
-        <summary class="media-volume-trigger" aria-label="Selected app volume: ${mediaAppVolume}%">${mediaVolumeIcon()}</summary>
-        <div class="media-volume-popover">
-          <span class="media-volume-value" id="appVolumeValue">${mediaAppVolume}%</span>
-          <input id="appVolume" class="media-volume-range" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" aria-valuetext="${mediaAppVolume} percent">
-          <span class="media-volume-status" id="appVolumeStatus" role="status" aria-live="polite">${esc(mediaVolumeMessage)}</span>
-        </div>
-      </details>
+      <div class="media-volume-widget" title="${esc(mediaVolumeMessage)}">
+        <button type="button" class="media-volume-trigger" id="appVolumeToggle" data-a="appVolumeToggle" aria-label="${mediaAppVolume > 0 ? 'Mute' : 'Unmute'} selected app" aria-pressed="${mediaAppVolume <= 0}" ${mediaVolumeAvailable ? '' : 'disabled'}>${mediaVolumeIcon()}</button>
+        <input id="appVolume" class="media-volume-range" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" aria-valuetext="${mediaAppVolume} percent">
+        <span class="media-volume-status" id="appVolumeStatus" role="status" aria-live="polite">${esc(mediaVolumeMessage)}</span>
+      </div>
     </div>
     `,
   screen: () => `<div class="muted" style="margin-bottom:10px">Choose a screen tool</div><div class="row"><button class="s pri" data-a="screenTool" data-k="color">Pick HEX</button><button class="s" data-a="screenTool" data-k="ocr">Text OCR</button><button class="s" data-a="screenTool" data-k="draw">Draw</button></div>`,
@@ -1439,6 +1434,7 @@ const ACT = {
       console.error('[Nib media] Control failed:', error);
     }
   },
+  appVolumeToggle: () => toggleAppVolume(),
   tidy: async () => fm(await nib.tidy()), undo: async () => fm(await nib.undo()),
   fmin: d => setSel(+d.m), fstart: () => { focusMin = fSel; focusEnd = Date.now() + focusMin * 60000; paintPin(); layout(); }, fstop: () => { focusEnd = 0; paintPin(); layout(); }, fadd: () => { focusEnd += 5 * 60000; focusMin += 5; paintPin(); },
   allow: () => answer('allow'), deny: () => answer('deny'), dismiss: () => goIdle(),
@@ -1525,10 +1521,16 @@ const ACT = {
 };
 function updateAppVolumeDisplay(value) {
   const percent = Math.round(value);
-  const output = $('#appVolumeValue'), slider = $('#appVolume'), trigger = $('.media-volume-trigger');
-  if (output) output.textContent = percent + '%';
-  if (slider) slider.setAttribute('aria-valuetext', percent + ' percent');
-  if (trigger) { trigger.setAttribute('aria-label', 'Selected app volume: ' + percent + '%'); trigger.innerHTML = mediaVolumeIcon(); }
+  const slider = $('#appVolume'), trigger = $('#appVolumeToggle');
+  if (slider) { slider.setAttribute('aria-valuetext', percent + ' percent'); slider.disabled = !mediaVolumeAvailable || mediaVolumePending; }
+  if (trigger) {
+    const muted = percent <= 0;
+    trigger.disabled = !mediaVolumeAvailable || mediaVolumePending;
+    trigger.setAttribute('aria-label', (muted ? 'Unmute' : 'Mute') + ' selected app');
+    trigger.setAttribute('aria-pressed', String(muted));
+    trigger.title = (muted ? 'Unmute' : 'Mute') + ' selected app';
+    trigger.innerHTML = mediaVolumeIcon(percent);
+  }
 }
 function setAppVolumeMessage(message) {
   mediaVolumeMessage = message;
@@ -1536,11 +1538,60 @@ function setAppVolumeMessage(message) {
   if (status) status.textContent = message;
   if (rail) rail.title = message;
 }
+async function setAppVolumeLevel(value, source = np?.sourceId) {
+  const target = Math.round(Number(value));
+  if (!source || !mediaVolumeAvailable || mediaVolumePending || !Number.isFinite(target)) return;
+  const next = Math.max(0, Math.min(100, target));
+  const previous = mediaAppVolume, previousRestore = lastAppVolume, revision = ++appVolumeRevision;
+  if (next === 0 && previous > 0) lastAppVolume = previous;
+  else if (next > 0) lastAppVolume = next;
+  mediaAppVolume = next;
+  mediaVolumePending = true;
+  const slider = $('#appVolume');
+  if (slider) slider.value = String(next);
+  updateAppVolumeDisplay(next);
+  setAppVolumeMessage(next === 0 ? 'Muting selected app…' : 'Changing selected app volume…');
+  try {
+    const result = await nib.mediaVolumeSet(source, next / 100);
+    if (revision !== appVolumeRevision || source !== np?.sourceId) return;
+    if (result.available) {
+      mediaVolumeAvailable = true;
+      mediaAppVolume = Math.round(result.volume * 100);
+      if (mediaAppVolume > 0) lastAppVolume = mediaAppVolume;
+      if (slider) slider.value = String(mediaAppVolume);
+      updateAppVolumeDisplay(mediaAppVolume);
+      setAppVolumeMessage(mediaAppVolume === 0 ? 'Muted for this app' : 'Changes this app only');
+    } else {
+      mediaAppVolume = previous; lastAppVolume = previousRestore;
+      if (slider) slider.value = String(previous);
+      updateAppVolumeDisplay(previous);
+      setAppVolumeMessage(result.error || 'Could not change app volume.');
+    }
+  } catch (error) {
+    if (revision !== appVolumeRevision || source !== np?.sourceId) return;
+    mediaAppVolume = previous; lastAppVolume = previousRestore;
+    if (slider) slider.value = String(previous);
+    updateAppVolumeDisplay(previous);
+    setAppVolumeMessage('Could not change app volume: ' + error.message);
+  } finally {
+    if (revision === appVolumeRevision) {
+      mediaVolumePending = false;
+      updateAppVolumeDisplay(mediaAppVolume);
+    }
+  }
+}
+async function toggleAppVolume() {
+  if (!np?.sourceId || !mediaVolumeAvailable || mediaVolumePending) return;
+  const next = mediaAppVolume > 0 ? 0 : Math.max(1, lastAppVolume || 50);
+  await setAppVolumeLevel(next, np.sourceId);
+}
 async function refreshMediaVolume() {
   const source = np?.sourceId;
   if (!source || source === mediaVolumeTarget) return;
   mediaVolumeTarget = source;
+  appVolumeRevision++; mediaVolumePending = false; lastAppVolume = 50;
   mediaVolumeAvailable = false;
+  updateAppVolumeDisplay(mediaAppVolume);
   setAppVolumeMessage('Reading app volume…');
   const result = await nib.mediaVolumeGet(source);
   if (source !== np?.sourceId) return;
@@ -1548,10 +1599,11 @@ async function refreshMediaVolume() {
   if (result.available) {
     mediaVolumeAvailable = true;
     mediaAppVolume = Math.round(result.volume * 100);
+    if (mediaAppVolume > 0) lastAppVolume = mediaAppVolume;
     if (input) input.value = mediaAppVolume;
     updateAppVolumeDisplay(mediaAppVolume);
     setAppVolumeMessage('Changes this app only');
-  } else setAppVolumeMessage(result.error || 'App volume is unavailable.');
+  } else { updateAppVolumeDisplay(mediaAppVolume); setAppVolumeMessage(result.error || 'App volume is unavailable.'); }
 }
 let pollBusy = 0; const pollNP2 = async () => {
   const revision = mediaSelectionRevision;
@@ -1569,17 +1621,7 @@ document.addEventListener('change', e => {
   if(e.target.id==='vmInput'){localStorage.setItem('nib:mic',e.target.value);voiceMsg('New recordings will use '+e.target.selectedOptions[0]?.text+'.');}
   if(e.target.id==='vmOutput'){localStorage.setItem('nib:output',e.target.value);voiceMsg('Memo playback will use '+e.target.selectedOptions[0]?.text+'.');}
   if(e.target.id==='appVolume') {
-    const source = np?.sourceId, next = Number(e.target.value);
-    if (!source || !Number.isFinite(next)) return;
-    nib.mediaVolumeSet(source, next / 100).then(result => {
-      if (source !== np?.sourceId) return;
-      if (result.available) { mediaAppVolume = next; updateAppVolumeDisplay(next); setAppVolumeMessage('Changes this app only'); }
-      else { e.target.value = mediaAppVolume; updateAppVolumeDisplay(mediaAppVolume); setAppVolumeMessage(result.error || 'Could not change app volume.'); }
-    }).catch(error => {
-      e.target.value = mediaAppVolume;
-      updateAppVolumeDisplay(mediaAppVolume);
-      setAppVolumeMessage('Could not change app volume: ' + error.message);
-    });
+    setAppVolumeLevel(Number(e.target.value));
   }
 });
 function paintMediaProgress(seconds) {
