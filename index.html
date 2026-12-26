@@ -18,7 +18,6 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 #island::before,#island::after{content:'';position:absolute;top:-1px;width:12px;height:13px;pointer-events:none;background:linear-gradient(180deg,var(--surface-bg) 0,var(--surface-bg) 32%,var(--surface-tint) 100%);background-size:100% 28px;background-repeat:no-repeat}
 #island::before{right:100%;-webkit-mask:radial-gradient(circle at 0 100%,transparent 11.4px,#000 12px);mask:radial-gradient(circle at 0 100%,transparent 11.4px,#000 12px)}
 #island::after{left:100%;-webkit-mask:radial-gradient(circle at 100% 100%,transparent 11.4px,#000 12px);mask:radial-gradient(circle at 100% 100%,transparent 11.4px,#000 12px)}
-#island.open::before,#island.open::after,#island.mus::before,#island.mus::after{background:var(--surface-bg)}
 #island.float{top:10px}#island.float::before,#island.float::after{display:none}
 #island.up{top:auto;bottom:10px}#island.up::before,#island.up::after{display:none}
 #island:not(.moving):not(.locked) #rest,#island:not(.moving):not(.locked) #hdr{cursor:grab}#island.moving,#island.moving *{cursor:grabbing!important}

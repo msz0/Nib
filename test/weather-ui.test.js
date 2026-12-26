@@ -30,7 +30,7 @@ test('notch corner edges follow the same surface colors as the island', () => {
   assert.match(html, /#island::before,#island::after\{[^}]*linear-gradient\(180deg,var\(--surface-bg\).*var\(--surface-tint\)/);
   assert.match(html, /#island::before\{[^}]*mask:radial-gradient\(circle at 0 100%,transparent 11\.4px,#000 12px\)/);
   assert.match(html, /#island::after\{[^}]*mask:radial-gradient\(circle at 100% 100%,transparent 11\.4px,#000 12px\)/);
-  assert.match(html, /#island\.open::before,#island\.open::after,#island\.mus::before,#island\.mus::after\{background:var\(--surface-bg\)\}/);
+  assert.doesNotMatch(html, /#island\.open::before,#island\.open::after,#island\.mus::before,#island\.mus::after\{background:var\(--surface-bg\)\}/);
 });
 
 test('cherry blossoms remain visible on custom colors and at folded size', () => {
