@@ -39,7 +39,7 @@ test('switching media players updates immediately and ignores stale poll results
   assert.match(island, /if \(revision !== mediaSelectionRevision\) return/);
 });
 
-test('per-app volume uses a responsive icon with an accessible vertical slider popover', () => {
+test('per-app volume opens a horizontal slider from the playback controls', () => {
   const polling = island.slice(island.indexOf('async function pollNP()'), island.indexOf('let calT;'));
   assert.match(island, /class="media-volume-widget"/);
   assert.match(island, /media-volume-widget:hover \.media-volume-popover/);
@@ -47,7 +47,9 @@ test('per-app volume uses a responsive icon with an accessible vertical slider p
   assert.match(island, /media-volume-widget\[open\] \.media-volume-popover/);
   assert.match(island, /id="appVolume" class="media-volume-range" type="range"/);
   assert.match(island, /media-volume-popover input\[type=range\]\.media-volume-range/);
-  assert.match(island, /writing-mode:vertical-lr;direction:rtl/);
+  assert.match(island, /class="ctl">[\s\S]*?data-k="next"[\s\S]*?class="media-volume-widget"/);
+  assert.match(island, /writing-mode:horizontal-tb;direction:ltr/);
+  assert.doesNotMatch(island, /writing-mode:vertical-lr;direction:rtl/);
   assert.match(island, /trigger\.innerHTML = mediaVolumeIcon\(\)/);
   assert.match(island, /closest\('button,input,textarea,select,a,summary,#menuBox/);
   assert.doesNotMatch(island, /title="App volume \(not system volume\)"/);
