@@ -179,6 +179,13 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 [data-theme="light"] .media-player-option:hover,[data-theme="light"] .media-player-option[aria-pressed="true"]{background:rgba(17,24,39,.07)}
 [data-theme="light"] .media-player-option-icon{background:rgba(17,24,39,.06)}
 @media(max-width:340px){.media-player-trigger{max-width:42px;padding:0 10px}.media-player-trigger-label{display:none}.media-player-option-status{display:none}}
+.media-body{display:flex;align-items:stretch;gap:12px;min-width:0}.media-body-main{flex:1;min-width:0}
+.media-volume-rail{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:space-between;width:28px;min-height:110px;padding:2px 0}
+.media-volume-range{width:20px;height:86px;margin:0;accent-color:var(--media-accent,#9bb0ff);cursor:pointer;writing-mode:vertical-lr;direction:rtl;touch-action:none}
+.media-volume-range:focus-visible{outline:2px solid var(--media-accent,#9bb0ff);outline-offset:3px;border-radius:999px}
+.media-volume-range:disabled{opacity:.42;cursor:not-allowed}
+.media-volume-value{color:var(--dim);font-size:9px;font-variant-numeric:tabular-nums}
+.media-volume-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .mrow{display:flex;gap:12px;align-items:center}.mrow img,.mrow .noart{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:rgba(255,255,255,.08);display:grid;place-items:center}
 .mt{font-size:15px;font-weight:700}.lyr{margin:10px 0 6px;min-height:66px;line-height:1.4}.lyr div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .3s}
 #l0,#l2{font-size:12.5px;color:rgba(255,255,255,.4)}#l1{font-size:15px;font-weight:700;margin:2px 0}
@@ -1062,8 +1069,14 @@ const TPL = {
     </div>`;
   },
   whatsnew: releasePage,
-  music: () => `<div class="media-head"><span class="media-title">Listening from</span>${mediaPlayerSection()}<details style="position:relative;flex:none"><summary style="list-style:none;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(255,255,255,.08)" title="App volume (not system volume)" aria-label="App volume">🔊</summary><aside style="position:absolute;z-index:10;right:0;top:38px;width:190px;max-width:calc(100vw - 32px);padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#171a22;box-shadow:0 8px 24px rgba(0,0,0,.4)"><div id="appVolumeName" style="font-size:11px;margin-bottom:6px">App volume</div><input id="appVolume" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" style="width:100%"><div id="appVolumeStatus" class="muted" style="font-size:10px;margin-top:4px">${esc(mediaVolumeMessage)}</div></aside></details></div><div class="mrow">${art ? `<img src="${art}">` : `<div class="noart">${ico('music', 24)}</div>`}<div style="min-width:0"><div class="mt" id="n1"></div><div class="muted" id="n2"></div><div class="muted media-source">${esc(mediaLabel())}</div></div></div>
-    <div class="lyr" style="max-height:34px;overflow:hidden;font-size:10px;line-height:1.15"><div id="l0"></div><div id="l1"></div><div id="l2"></div></div>
+  music: () => `<div class="media-head"><span class="media-title">Listening from</span>${mediaPlayerSection()}</div>
+    <div class="media-body"><div class="media-body-main">
+      <div class="mrow">${art ? `<img src="${art}">` : `<div class="noart">${ico('music', 24)}</div>`}<div style="min-width:0"><div class="mt" id="n1"></div><div class="muted" id="n2"></div><div class="muted media-source">${esc(mediaLabel())}</div></div></div>
+      <div class="lyr" style="max-height:34px;overflow:hidden;font-size:10px;line-height:1.15"><div id="l0"></div><div id="l1"></div><div id="l2"></div></div>
+    </div><label class="media-volume-rail" title="${esc(mediaVolumeMessage)}">
+      <input id="appVolume" class="media-volume-range" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" aria-valuetext="${mediaAppVolume} percent">
+      <span class="media-volume-value" id="appVolumeValue">${mediaAppVolume}%</span><span class="media-volume-status" id="appVolumeStatus" role="status" aria-live="polite">${esc(mediaVolumeMessage)}</span>
+    </label></div>
     <div class="prog"><span id="pt">0:00</span><div class="bar" id="mediaProgress" title="Seek" role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="${np?.dur || 0}" aria-valuenow="${Math.round(npPos())}"><i id="pf"></i></div><span id="pr">0:00</span></div>
     <div class="ctl"><button data-a="mctl" data-k="prev" ${np?.sourceId ? '' : 'disabled'}>${ico('prev', 20)}</button><button class="big" data-a="mctl" data-k="play" id="pp" ${np?.sourceId ? '' : 'disabled'}>${ico('play', 20)}</button><button data-a="mctl" data-k="next" ${np?.sourceId ? '' : 'disabled'}>${ico('next', 20)}</button></div>
     `,
@@ -1273,6 +1286,7 @@ async function pollNP() {
     const revision = mediaSelectionRevision, was = playing(), r = await nib.np();
     if (revision === mediaSelectionRevision) {
       np = r; npAt = performance.now(); applyMediaBrandColor(); if (r && r.artUrl) loadArt(r.artUrl); else if (!r || !r.artUrl) { art = ''; artUrl = ''; clearMediaArtwork(); applyMediaBrandColor(); }
+      refreshMediaVolume();
       refreshMediaPlayers();
       paintNP(); paintMus(); if (was !== playing() || (wasOpen && tab === 'home')) { layout(); if (wasOpen && tab === 'home') paintPin(); }
     }
@@ -1340,6 +1354,7 @@ pin.addEventListener('keydown', async e => {
 pin.addEventListener('input', e => {
   if (e.target.id === 'ntxt') { notes[nIdx].text = e.target.value; paintTabs(); clearTimeout(saveT); saveT = setTimeout(saveNotes, 400); }
   if (e.target.id === 'frng') setSel(+e.target.value);
+  if (e.target.id === 'appVolume') updateAppVolumeDisplay(Number(e.target.value));
 });
 pin.addEventListener('focusout', e => { if (['inp', 'ntxt'].includes(e.target.id)) nib.focusable(false); });
 
@@ -1485,14 +1500,24 @@ const ACT = {
   cof: async d => { coffee = await nib.coffee(+d.m); paintPin(); },
   clc: async () => { const r = await nib.claudeSet({ connect: !cl.connected }); if (!r.error) cl = r; paintPin(); }, clg: async () => { cl = await nib.claudeSet({ gate: !cl.gate }); paintPin(); }
 };
+function updateAppVolumeDisplay(value) {
+  const percent = Math.round(value);
+  const output = $('#appVolumeValue'), slider = $('#appVolume');
+  if (output) output.textContent = percent + '%';
+  if (slider) slider.setAttribute('aria-valuetext', percent + ' percent');
+}
+function setAppVolumeMessage(message) {
+  mediaVolumeMessage = message;
+  const status = $('#appVolumeStatus'), rail = $('.media-volume-rail');
+  if (status) status.textContent = message;
+  if (rail) rail.title = message;
+}
 async function refreshMediaVolume() {
   const source = np?.sourceId;
   if (!source || source === mediaVolumeTarget) return;
   mediaVolumeTarget = source;
   mediaVolumeAvailable = false;
-  mediaVolumeMessage = 'Reading app volume…';
-  const status = $('#appVolumeStatus');
-  if (status) status.textContent = mediaVolumeMessage;
+  setAppVolumeMessage('Reading app volume…');
   const result = await nib.mediaVolumeGet(source);
   if (source !== np?.sourceId) return;
   const input = $('#appVolume');
@@ -1500,11 +1525,9 @@ async function refreshMediaVolume() {
     mediaVolumeAvailable = true;
     mediaAppVolume = Math.round(result.volume * 100);
     if (input) input.value = mediaAppVolume;
-    const name = $('#appVolumeName');
-    if (name) name.textContent = (np.source || 'Selected app') + ' volume';
-    mediaVolumeMessage = 'Changes this app only';
-  } else mediaVolumeMessage = result.error || 'App volume is unavailable.';
-  if (status) status.textContent = mediaVolumeMessage;
+    updateAppVolumeDisplay(mediaAppVolume);
+    setAppVolumeMessage('Changes this app only');
+  } else setAppVolumeMessage(result.error || 'App volume is unavailable.');
 }
 let pollBusy = 0; const pollNP2 = async () => {
   const revision = mediaSelectionRevision;
@@ -1521,16 +1544,16 @@ document.addEventListener('change', e => {
   if(e.target.id==='vmInput'){localStorage.setItem('nib:mic',e.target.value);voiceMsg('New recordings will use '+e.target.selectedOptions[0]?.text+'.');}
   if(e.target.id==='vmOutput'){localStorage.setItem('nib:output',e.target.value);voiceMsg('Memo playback will use '+e.target.selectedOptions[0]?.text+'.');}
   if(e.target.id==='appVolume') {
-    const source = np?.sourceId, next = Number(e.target.value), status = $('#appVolumeStatus');
+    const source = np?.sourceId, next = Number(e.target.value);
     if (!source || !Number.isFinite(next)) return;
     nib.mediaVolumeSet(source, next / 100).then(result => {
       if (source !== np?.sourceId) return;
-      if (result.available) { mediaAppVolume = next; mediaVolumeMessage = 'Changes this app only'; if (status) status.textContent = mediaVolumeMessage; }
-      else { e.target.value = mediaAppVolume; mediaVolumeMessage = result.error || 'Could not change app volume.'; if (status) status.textContent = mediaVolumeMessage; }
+      if (result.available) { mediaAppVolume = next; updateAppVolumeDisplay(next); setAppVolumeMessage('Changes this app only'); }
+      else { e.target.value = mediaAppVolume; updateAppVolumeDisplay(mediaAppVolume); setAppVolumeMessage(result.error || 'Could not change app volume.'); }
     }).catch(error => {
       e.target.value = mediaAppVolume;
-      mediaVolumeMessage = 'Could not change app volume: ' + error.message;
-      if (status) status.textContent = mediaVolumeMessage;
+      updateAppVolumeDisplay(mediaAppVolume);
+      setAppVolumeMessage('Could not change app volume: ' + error.message);
     });
   }
 });

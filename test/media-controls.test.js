@@ -32,6 +32,15 @@ test('switching media players updates immediately and ignores stale poll results
   assert.match(island, /if \(revision !== mediaSelectionRevision\) return/);
 });
 
+test('per-app volume is a visible vertical slider beside the track details', () => {
+  const polling = island.slice(island.indexOf('async function pollNP()'), island.indexOf('let calT;'));
+  assert.match(island, /class="media-volume-rail"/);
+  assert.match(island, /id="appVolume" class="media-volume-range" type="range"/);
+  assert.match(island, /writing-mode:vertical-lr;direction:rtl/);
+  assert.doesNotMatch(island, /title="App volume \(not system volume\)"/);
+  assert.match(polling, /refreshMediaVolume\(\)/);
+});
+
 test('media panel has a player switcher for active Windows sessions', () => {
   assert.match(island, /const mediaPlayerSection = \(\) =>/);
   assert.match(island, /Control player/);
