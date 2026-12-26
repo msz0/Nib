@@ -187,7 +187,11 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 .media-volume-trigger:hover,.media-volume-trigger:focus-visible{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:var(--media-accent,#b8c5d5)}
 .media-volume-trigger:disabled{opacity:.42;cursor:not-allowed}
 .media-volume-icon{display:block;width:16px;height:16px}
-.media-volume-widget input[type=range].media-volume-range{flex:0 0 0;width:0;min-width:0;max-width:0;height:14px;margin:0;padding:0;border:0;opacity:0;visibility:hidden;pointer-events:none;accent-color:var(--media-accent,#b8c5d5);cursor:pointer;transition:width .18s ease,opacity .12s ease;touch-action:pan-y}
+.media-volume-widget input[type=range].media-volume-range{-webkit-appearance:none;appearance:none;flex:0 0 0;width:0;min-width:0;max-width:0;height:14px;margin:0;padding:0;border:0;border-radius:999px;background:linear-gradient(90deg,var(--media-accent,#b8c5d5) 0,var(--media-accent,#b8c5d5) var(--volume-progress,50%),color-mix(in srgb,var(--dim) 28%,transparent) var(--volume-progress,50%),color-mix(in srgb,var(--dim) 28%,transparent) 100%) center/100% 3px no-repeat;opacity:0;visibility:hidden;pointer-events:none;cursor:pointer;transition:width .18s ease,opacity .12s ease;touch-action:pan-y}
+.media-volume-widget input[type=range].media-volume-range::-webkit-slider-runnable-track{height:3px;border-radius:999px;background:transparent}
+.media-volume-widget input[type=range].media-volume-range::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;margin-top:-3px;border:1.5px solid var(--media-accent,#b8c5d5);border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.42)}
+.media-volume-widget input[type=range].media-volume-range::-moz-range-track{height:3px;border-radius:999px;background:transparent}
+.media-volume-widget input[type=range].media-volume-range::-moz-range-thumb{width:7px;height:7px;border:1px solid var(--media-accent,#b8c5d5);border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.42)}
 .media-volume-widget:hover input[type=range].media-volume-range,.media-volume-widget:focus-within input[type=range].media-volume-range{flex:0 0 82px;width:82px;max-width:82px;opacity:1;visibility:visible;pointer-events:auto}
 .media-volume-range:focus-visible{outline:2px solid var(--media-accent,#9bb0ff);outline-offset:3px;border-radius:999px}
 .media-volume-range:disabled{opacity:.42;cursor:not-allowed}
@@ -1092,7 +1096,7 @@ const TPL = {
     <div class="ctl"><div class="ctl-transport"><button data-a="mctl" data-k="prev" ${np?.sourceId ? '' : 'disabled'}>${ico('prev', 20)}</button><button class="big" data-a="mctl" data-k="play" id="pp" ${np?.sourceId ? '' : 'disabled'}>${ico('play', 20)}</button><button data-a="mctl" data-k="next" ${np?.sourceId ? '' : 'disabled'}>${ico('next', 20)}</button></div>
       <div class="media-volume-widget" title="${esc(mediaVolumeMessage)}">
         <button type="button" class="media-volume-trigger" id="appVolumeToggle" data-a="appVolumeToggle" aria-label="${mediaAppVolume > 0 ? 'Mute' : 'Unmute'} selected app" aria-pressed="${mediaAppVolume <= 0}" ${mediaVolumeAvailable ? '' : 'disabled'}>${mediaVolumeIcon()}</button>
-        <input id="appVolume" class="media-volume-range" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" aria-valuetext="${mediaAppVolume} percent">
+        <input id="appVolume" class="media-volume-range" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" style="--volume-progress:${mediaAppVolume}%" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" aria-valuetext="${mediaAppVolume} percent">
         <span class="media-volume-status" id="appVolumeStatus" role="status" aria-live="polite">${esc(mediaVolumeMessage)}</span>
       </div>
     </div>
@@ -1531,7 +1535,7 @@ const ACT = {
 function updateAppVolumeDisplay(value) {
   const percent = Math.round(value);
   const slider = $('#appVolume'), trigger = $('#appVolumeToggle');
-  if (slider) { slider.setAttribute('aria-valuetext', percent + ' percent'); slider.disabled = !mediaVolumeAvailable; }
+  if (slider) { slider.setAttribute('aria-valuetext', percent + ' percent'); slider.style.setProperty('--volume-progress', percent + '%'); slider.disabled = !mediaVolumeAvailable; }
   if (trigger) {
     const muted = percent <= 0;
     trigger.disabled = !mediaVolumeAvailable || mediaVolumePending;

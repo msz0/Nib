@@ -53,6 +53,8 @@ test('per-app volume updates during input and the icon toggles mute', () => {
   assert.match(island, /class="media-volume-widget"/);
   assert.match(island, /media-volume-widget:hover input\[type=range\]\.media-volume-range/);
   assert.match(island, /media-volume-widget:focus-within input\[type=range\]\.media-volume-range/);
+  assert.match(island, /media-volume-range::-webkit-slider-runnable-track\{height:3px/);
+  assert.match(island, /slider\.style\.setProperty\('--volume-progress', percent \+ '%'\)/);
   assert.match(island, /id="appVolume" class="media-volume-range" type="range"/);
   assert.match(island, /\.ctl\{position:relative;display:flex;align-items:center;justify-content:center/);
   assert.match(island, /class="ctl"><div class="ctl-transport">[\s\S]*?data-k="next"/);
