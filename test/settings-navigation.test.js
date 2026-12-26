@@ -16,7 +16,7 @@ test('settings navigation preserves sidebar and per-page scroll positions', () =
   assert.match(settings, /if \(nextPage === page\) return/);
 });
 
-test('Discord has its own Settings page and icon while Connections keeps calendar and Claude', () => {
+test('Discord has its own Settings page while Connections keeps calendar and Claude', () => {
   assert.ok(settings.includes("['discord', 'Discord', 'discord']"));
   assert.ok(settings.includes("['Integrations', ['music', 'discord', 'connect']]"));
   const discordStart = settings.indexOf('  discord() {');
@@ -42,20 +42,15 @@ test('dashboard scroll containers keep stable native scrolling without visible s
   assert.doesNotMatch(css, /\.nav-groups\{[^}]*scroll-behavior:smooth/);
 });
 
-test('tray uses the Nib application icon with a PNG fallback', () => {
-  assert.match(main, /const W = 520, H = 400, APP_ICON = path\.join\(__dirname, 'build', 'icon\.ico'\)/);
-  assert.match(main, /title: 'Settings', icon: APP_ICON/);
-  assert.match(main, /const candidates = \[APP_ICON, path\.join\(__dirname, 'build', 'icon\.png'\)\]/);
-  assert.match(main, /if \(!image\.isEmpty\(\)\) return image\.resize\(\{ width: 32, height: 32 \}\)/);
-  assert.match(main, /new Tray\(trayIcon\(\)\)/);
-  assert.ok(fs.existsSync(path.join(__dirname, '..', 'build', 'icon.ico')));
-  assert.ok(fs.existsSync(path.join(__dirname, '..', 'build', 'icon.png')));
-test('tray and Settings window use the Nib application icon', () => {
+test('tray and Settings window use the Nib icon, with a PNG tray fallback', () => {
   assert.match(main, /const W = 520, H = 400, APP_ICON = path\.join\(__dirname, 'assets', 'icon\.ico'\)/);
   assert.match(main, /title: 'Settings', icon: APP_ICON/);
-  assert.match(main, /new Tray\(nativeImage\.createFromPath\(APP_ICON\)\)/);
+  assert.match(main, /const candidates = \[APP_ICON, path\.join\(__dirname, 'assets', 'icon\.png'\)\]/);
+  assert.match(main, /new Tray\(trayIcon\(\)\)/);
   assert.match(settings, /src="assets\/icon\.png"/);
   assert.doesNotMatch(main, /catIcon/);
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', 'icon.ico')));
+  assert.ok(fs.existsSync(path.join(__dirname, '..', 'assets', 'icon.png')));
 });
 
 test('automatic Game Mode is removed while manual Game Mode remains available', () => {

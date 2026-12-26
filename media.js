@@ -18,8 +18,7 @@ const INIT = [
   "function NzThumb($i){try{if(!$i.Thumbnail){return ''};$st=NzAw ($i.Thumbnail.OpenReadAsync()) ([Windows.Storage.Streams.IRandomAccessStreamWithContentType]);$r=[Activator]::CreateInstance([Windows.Storage.Streams.DataReader,Windows.Storage.Streams,ContentType=WindowsRuntime],@($st));$n=NzAw ($r.LoadAsync([uint32]1048576)) ([uint32]);if($n -le 0){return ''};$b=New-Object byte[] $n;$r.ReadBytes($b);$mime='image/jpeg';if($n -ge 8 -and $b[0] -eq 137 -and $b[1] -eq 80 -and $b[2] -eq 78 -and $b[3] -eq 71){$mime='image/png'}elseif($n -ge 12 -and [Text.Encoding]::ASCII.GetString($b,0,4) -eq 'RIFF' -and [Text.Encoding]::ASCII.GetString($b,8,4) -eq 'WEBP'){$mime='image/webp'}elseif($n -ge 6 -and [Text.Encoding]::ASCII.GetString($b,0,3) -eq 'GIF'){$mime='image/gif'};[Convert]::ToBase64String($b)+'|'+$mime}catch{''}}",
   "function NzMediaAll{$out=@();if(!$m){'-';return};foreach($s in $m.GetSessions()){try{$i=NzAw ($s.TryGetMediaPropertiesAsync()) ([Windows.Media.Control.GlobalSystemMediaTransportControlsSessionMediaProperties]);$t=$s.GetTimelineProperties();$st=[string]$s.GetPlaybackInfo().PlaybackStatus;$p=[math]::Max(0,$t.Position.TotalSeconds);if($st -eq 'Playing'){$p+=([DateTimeOffset]::UtcNow-$t.LastUpdatedTime).TotalSeconds};$d=[math]::Max(0,($t.EndTime-$t.StartTime).TotalSeconds);if($i.Title){$th=NzThumb $i;$parts=$th -split '\\|',2;$out+=[pscustomobject]@{t=[string]$i.Title;a=[string]$i.Artist;s=$st;p=[math]::Round($p,1);d=[math]::Round($d,1);src=[string]$s.SourceAppUserModelId;art=$parts[0];mime=$parts[1]}}}catch{}};if($out.Count){$out|ConvertTo-Json -Compress}else{'-'}}",
   "function NzCtl($pat,$c){try{$s=$null;foreach($x in $m.GetSessions()){if(([string]$x.SourceAppUserModelId) -eq $pat){$s=$x;break}};if(!$s){$s=NzSess $pat};if(!$s){'-';return};$r=$false;if($c -eq 'play'){$r=NzAw ($s.TryTogglePlayPauseAsync()) ([bool])}elseif($c -eq 'next'){$r=NzAw ($s.TrySkipNextAsync()) ([bool])}elseif($c -eq 'prev'){$r=NzAw ($s.TrySkipPreviousAsync()) ([bool])};if($r){'ok'}else{'-'}}catch{'-'}}",
-  "function NzSeek($pat,$p){try{$s=$null;foreach($x in $m.GetSessions()){if(([string]$x.SourceAppUserModelId) -eq $pat){$s=$x;break}};if(!$s){'-';return};$r=NzAw ($s.TryChangePlaybackPositionAsync([TimeSpan]::FromSeconds([double]$p))) ([bool]);if($r){'ok'}else{'-'}}catch{'-'}}",
-  "function NzTitle{$p=Get-Process Spotify -ErrorAction SilentlyContinue|Where-Object{$_.MainWindowTitle}|Select-Object -First 1;if($p){$p.MainWindowTitle}else{'-'}}"
+  "function NzSeek($pat,$p){try{$s=$null;foreach($x in $m.GetSessions()){if(([string]$x.SourceAppUserModelId) -eq $pat){$s=$x;break}};if(!$s){'-';return};$ticks=[long]([double]$p*[TimeSpan]::TicksPerSecond);$r=NzAw ($s.TryChangePlaybackPositionAsync($ticks)) ([bool]);if($r){'ok'}else{'-'}}catch{'-'}}"
 ];
 const VK = { mute: 173, vdn: 174, vup: 175 };   // system volume keys only (never play/pause)
 let ps = null, fails = 0; const q = [];
@@ -75,7 +74,17 @@ const ask1 = cmd => new Promise(res => {
   q.push(w); ps.stdin.write(cmd + '\n');
 });
 const sourceFor = src => /spotify/i.test(src || '') ? 'spotify' : /edge|msedge/i.test(src || '') ? 'msedge' : /firefox/i.test(src || '') ? 'firefox' : /chrome/i.test(src || '') ? 'chrome' : 'other';
-const playerLabel = source => ({ spotify: 'Spotify', chrome: 'Chrome', msedge: 'Edge', firefox: 'Firefox' }[source] || 'Media player');
+const playerLabel = (source, sourceId) => {
+  const known = { spotify: 'Spotify', chrome: 'Chrome', msedge: 'Edge', firefox: 'Firefox' }[source];
+  if (known) return known;
+  const id = String(sourceId || '').split('!')[0].split('_')[0];
+  if (/vlc|videolan/i.test(id)) return 'VLC';
+  if (/zunemusic|groovemusic|windowsmediaplayer/i.test(id)) return 'Windows Media Player';
+  if (/itunes|applemusic/i.test(id)) return 'Apple Music';
+  if (/musicbee/i.test(id)) return 'MusicBee';
+  const name = id.split('.').filter(Boolean).pop();
+  return name ? name.replace(/([a-z])([A-Z])/g, '$1 $2') : 'Media player';
+};
 const normalize = j => j && j.t && ['Playing', 'Paused', 'Stopped', 'Opened'].includes(j.s)
   ? { title: j.t, artist: j.a || '', status: j.s === 'Playing' ? 'Playing' : 'Paused', pos: Math.max(0, Number(j.p) || 0), dur: Math.max(0, Number(j.d) || 0), src: j.src || '', source: sourceFor(j.src), sourceId: j.src || '', artUrl: j.art && j.mime ? `data:${j.mime};base64,${j.art}` : '' }
   : null;
@@ -89,10 +98,7 @@ async function nowPlaying(preferredSourceId) {   // {title, artist, status, pos(
         || sessions.find(item => item.status === 'Playing') || sessions[0];
     } catch {}
   }
-  const n = await ask1('NzTitle'); if (!n || n === '-') return null;   // fallback: Spotify's window title
-  const m = n.match(/^(.*?) - (.*)$/);
-  return /^spotify/i.test(n) ? { title: 'Spotify', artist: '', status: 'Paused', pos: 0, dur: 0, src: 'Spotify', source: 'spotify' }
-    : { title: m ? m[2] : n, artist: m ? m[1] : '', status: 'Playing', pos: 0, dur: 0, src: 'Spotify', source: 'spotify', nopos: true };
+  return null;
 }
 async function players() {
   const r = await ask1('NzMediaAll');
@@ -102,7 +108,7 @@ async function players() {
     return (Array.isArray(list) ? list : [list]).map(normalize).filter(Boolean).map(item => ({
       sourceId: item.sourceId,
       source: item.source,
-      label: playerLabel(item.source),
+      label: playerLabel(item.source, item.sourceId),
       title: item.title,
       artist: item.artist,
       status: item.status
@@ -124,4 +130,4 @@ const seek = async (seconds, player) => {
   const quoted = String(active).replace(/'/g, "''");
   return (await ask1(`NzSeek '${quoted}' ${Math.max(0, seconds)}`)) === 'ok';
 };
-module.exports = { key, keys, press, comboCmd, reset, nowPlaying, players, control, seek, stop: () => { try { ps && ps.kill(); } catch {} } };
+module.exports = { key, keys, press, comboCmd, reset, nowPlaying, players, playerLabel, control, seek, stop: () => { try { ps && ps.kill(); } catch {} } };

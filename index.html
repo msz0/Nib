@@ -15,9 +15,9 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 /* notch */
 #island{--bg:rgb(0 0 0);--tint:var(--bg);--surface-opacity:100%;--surface-bg:color-mix(in srgb,var(--bg) var(--surface-opacity),transparent);--surface-tint:color-mix(in srgb,var(--tint) var(--surface-opacity),transparent);--e:cubic-bezier(.2,1.1,.3,1);zoom:var(--z);position:absolute;top:0;left:50%;width:100px;height:28px;margin-left:-50px;
   transition:--surface-opacity .25s ease,--bg .5s ease,--tint .6s ease,width .5s var(--e),height .5s var(--e),margin-left .5s var(--e),top .4s ease}
-#island::before,#island::after{content:'';position:absolute;top:-1px;width:12px;height:13px;pointer-events:none}
-#island::before{right:100%;background:radial-gradient(circle at 0 100%,transparent 11.4px,var(--surface-bg) 12px)}
-#island::after{left:100%;background:radial-gradient(circle at 100% 100%,transparent 11.4px,var(--surface-bg) 12px)}
+#island::before,#island::after{content:'';position:absolute;top:-1px;width:12px;height:13px;pointer-events:none;background:linear-gradient(180deg,var(--surface-bg) 0,var(--surface-bg) 32%,var(--surface-tint) 100%);background-size:100% 28px;background-repeat:no-repeat}
+#island::before{right:100%;-webkit-mask:radial-gradient(circle at 0 100%,transparent 11.4px,#000 12px);mask:radial-gradient(circle at 0 100%,transparent 11.4px,#000 12px)}
+#island::after{left:100%;-webkit-mask:radial-gradient(circle at 100% 100%,transparent 11.4px,#000 12px);mask:radial-gradient(circle at 100% 100%,transparent 11.4px,#000 12px)}
 #island.float{top:10px}#island.float::before,#island.float::after{display:none}
 #island.up{top:auto;bottom:10px}#island.up::before,#island.up::after{display:none}
 #island:not(.moving):not(.locked) #rest,#island:not(.moving):not(.locked) #hdr{cursor:grab}#island.moving,#island.moving *{cursor:grabbing!important}
@@ -156,12 +156,57 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 .discord-panel{display:grid;gap:9px}.discord-head{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-bottom:7px;border-bottom:1px solid rgba(255,255,255,.08)}.discord-head>div{min-width:0}.discord-head b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.discord-head small{display:block;margin-top:3px;color:var(--dim);font-size:10px}.discord-count{flex:none;padding:4px 8px;border:1px solid rgba(88,101,242,.42);border-radius:11px;background:rgba(88,101,242,.12);color:#c7cbff;font-size:10px}
 .discord-roster{max-height:none;overflow:visible;padding:2px 9px;border-radius:13px;background:rgba(255,255,255,.045)}.discord-member{display:flex;align-items:center;gap:9px;min-height:40px;border-bottom:1px solid rgba(255,255,255,.065)}.discord-member:last-child{border-bottom:0}.discord-avatar{display:grid;place-items:center;flex:none;width:29px;height:29px;border-radius:50%;background:#293044;color:#e3e5ff;font-size:10px;font-weight:700;object-fit:cover}.discord-member.speaking .discord-avatar{outline:2px solid #747fff;outline-offset:1px}.discord-member-copy{flex:1;min-width:0}.discord-member-copy b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:11.5px}.discord-member-copy small{display:block;margin-top:2px;color:var(--dim);font-size:9.5px}.discord-member.speaking .discord-member-copy small{color:#bfc4ff}.discord-control[aria-pressed="true"]{background:rgba(88,101,242,.26);color:#e0e2ff}.discord-note{color:var(--dim);font-size:9.5px;line-height:1.35}
 [data-theme="light"] .discord-count{color:#3942a8;border-color:#5865f255}.discord-roster{background:rgba(255,255,255,.045)}[data-theme="light"] .discord-roster{background:rgba(25,38,58,.045)}[data-theme="light"] .discord-avatar{background:#e5e9fb;color:#323a88}[data-theme="light"] .discord-member.speaking .discord-member-copy small{color:#3942a8}
-.media-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:8px}.media-head .media-title{font-size:11px;color:var(--dim)}#mediaPlayer{max-width:170px;height:27px;padding:0 9px;border:0;border-radius:14px;background:color-mix(in srgb,var(--media-accent,#705c58) 32%,#27232a);color:var(--fg);font:600 11px "Segoe UI",sans-serif;outline:none}
+.media-head{position:relative;display:flex;align-items:center;min-width:0;gap:8px;margin-bottom:8px}.media-head .media-title{flex:1;min-width:0;font-size:11px;color:var(--dim)}
+.media-player-picker{position:static;flex:none;min-width:0}
+.media-player-trigger{display:flex;align-items:center;gap:6px;max-width:148px;height:32px;padding:0 9px;border:1px solid rgba(255,255,255,.14);border-radius:999px;background:rgba(255,255,255,.07);color:var(--fg);cursor:pointer;list-style:none}
+.media-player-trigger::-webkit-details-marker{display:none}
+.media-player-trigger:focus-visible{outline:2px solid var(--media-accent,#9bb0ff);outline-offset:2px}
+.media-player-trigger-icon{display:grid;place-items:center;flex:none;width:18px;height:18px;color:var(--media-accent,#b8c5d5)}
+.media-player-trigger-label{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10.5px}
+.media-player-menu{position:absolute;z-index:20;top:calc(100% + 6px);right:0;width:min(240px,calc(100vw - 32px),100%);max-height:min(300px,60vh);overflow:auto;padding:6px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#11171d;color:var(--fg);box-shadow:0 10px 28px rgba(0,0,0,.4)}
+.media-player-menu-title{padding:5px 8px 7px;color:var(--dim);font-size:10px}
+.media-player-option{display:flex;align-items:center;gap:8px;width:100%;min-width:0;padding:8px;border:0;border-radius:8px;background:transparent;color:var(--fg);text-align:left;cursor:pointer}
+.media-player-option:hover,.media-player-option[aria-pressed="true"]{background:rgba(255,255,255,.09)}
+.media-player-option:focus-visible{outline:2px solid var(--media-accent,#9bb0ff);outline-offset:-2px}
+.media-player-option-icon{display:grid;place-items:center;flex:none;width:24px;height:24px;border-radius:7px;background:rgba(255,255,255,.07);color:var(--media-accent,#b8c5d5)}
+.media-player-option-copy{flex:1;min-width:0}
+.media-player-option-copy b,.media-player-option-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.media-player-option-copy b{font-size:11px;font-weight:600}.media-player-option-copy small,.media-player-option-status{margin-top:2px;color:var(--dim);font-size:9px}
+.media-player-option-status{flex:none}
+.media-player-menu-status{padding:7px 8px 3px;color:var(--dim);font-size:9px}
+[data-theme="light"] .media-player-trigger{border-color:rgba(17,24,39,.16);background:rgba(17,24,39,.04)}
+[data-theme="light"] .media-player-menu{border-color:rgba(17,24,39,.15);background:#fff;box-shadow:0 10px 28px rgba(17,24,39,.18)}
+[data-theme="light"] .media-player-option:hover,[data-theme="light"] .media-player-option[aria-pressed="true"]{background:rgba(17,24,39,.07)}
+[data-theme="light"] .media-player-option-icon{background:rgba(17,24,39,.06)}
+@media(max-width:340px){.media-player-trigger{max-width:42px;padding:0 10px}.media-player-trigger-label{display:none}.media-player-option-status{display:none}}
+.media-body{min-width:0}.media-body-main{min-width:0}
+.media-volume-widget{position:absolute;top:50%;right:0;transform:translateY(-50%);display:flex;flex-direction:row-reverse;align-items:center;justify-content:flex-start;gap:8px;width:38px;height:34px;transition:width .18s ease;z-index:2}
+.media-volume-widget:hover,.media-volume-widget:focus-within{width:124px}
+.media-volume-trigger{display:grid;place-items:center;flex:none;width:34px;height:34px;margin:0;padding:0;border:1px solid transparent;border-radius:10px;background:transparent;color:var(--dim);cursor:pointer}
+.media-volume-trigger:hover,.media-volume-trigger:focus-visible{border-color:rgba(255,255,255,.12);background:rgba(255,255,255,.07);color:var(--media-accent,#b8c5d5)}
+.media-volume-trigger:disabled{opacity:.42;cursor:not-allowed}
+.media-volume-icon{display:block;width:16px;height:16px}
+.media-volume-widget input[type=range].media-volume-range{-webkit-appearance:none;appearance:none;flex:0 0 0;width:0;min-width:0;max-width:0;height:14px;margin:0;padding:0;border:0;border-radius:999px;background:linear-gradient(90deg,var(--media-accent,#b8c5d5) 0,var(--media-accent,#b8c5d5) var(--volume-progress,50%),color-mix(in srgb,var(--dim) 28%,transparent) var(--volume-progress,50%),color-mix(in srgb,var(--dim) 28%,transparent) 100%) center/100% 3px no-repeat;opacity:0;visibility:hidden;pointer-events:none;cursor:pointer;transition:width .18s ease,opacity .12s ease;touch-action:pan-y}
+.media-volume-widget input[type=range].media-volume-range::-webkit-slider-runnable-track{height:3px;border-radius:999px;background:transparent}
+.media-volume-widget input[type=range].media-volume-range::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;margin-top:-3px;border:1.5px solid var(--media-accent,#b8c5d5);border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.42)}
+.media-volume-widget input[type=range].media-volume-range::-moz-range-track{height:3px;border-radius:999px;background:transparent}
+.media-volume-widget input[type=range].media-volume-range::-moz-range-thumb{width:7px;height:7px;border:1px solid var(--media-accent,#b8c5d5);border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.42)}
+.media-volume-widget:hover input[type=range].media-volume-range,.media-volume-widget:focus-within input[type=range].media-volume-range{flex:0 0 82px;width:82px;max-width:82px;opacity:1;visibility:visible;pointer-events:auto}
+.media-volume-range:focus-visible{outline:2px solid var(--media-accent,#9bb0ff);outline-offset:3px;border-radius:999px}
+.media-volume-range:disabled{opacity:.42;cursor:not-allowed}
+.media-volume-trigger:disabled:hover{border-color:transparent;background:transparent;color:var(--dim)}
+.media-volume-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
 .mrow{display:flex;gap:12px;align-items:center}.mrow img,.mrow .noart{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:rgba(255,255,255,.08);display:grid;place-items:center}
 .mt{font-size:15px;font-weight:700}.lyr{margin:10px 0 6px;min-height:66px;line-height:1.4}.lyr div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .3s}
 #l0,#l2{font-size:12.5px;color:rgba(255,255,255,.4)}#l1{font-size:15px;font-weight:700;margin:2px 0}
-.prog{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}.bar{position:relative;flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden;cursor:pointer;touch-action:none}.bar i{display:block;height:100%;background:var(--media-accent,#fff);width:0;transition:width .18s linear}
-.ctl{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}.ctl button{background:transparent;width:38px;height:34px;padding:0;display:grid;place-items:center}.ctl .big{width:44px;height:44px;border-radius:22px;background:#fff;color:#000}
+.prog{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.bar{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:12px;margin:0;padding:0;border:0;border-radius:6px;background:linear-gradient(90deg,var(--media-accent,#fff) 0,var(--media-accent,#fff) var(--progress,0%),rgba(255,255,255,.18) var(--progress,0%),rgba(255,255,255,.18) 100%);cursor:pointer;touch-action:pan-y}
+.bar::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:transparent}
+.bar::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-2px;border:2px solid var(--media-accent,#fff);border-radius:50%;background:#fff;box-shadow:0 1px 5px #0008}
+.bar:focus-visible{outline:2px solid var(--media-accent,#9bb0ff);outline-offset:3px}
+.bar:disabled{opacity:.45;cursor:not-allowed}
+.ctl{position:relative;display:flex;align-items:center;justify-content:center;min-height:44px;margin-top:8px}.ctl-transport{display:flex;align-items:center;justify-content:center;gap:10px}.ctl button{background:transparent;width:38px;height:34px;padding:0;display:grid;place-items:center}.ctl .big{width:44px;height:44px;border-radius:22px;background:#fff;color:#000}
+@media(max-width:300px){.ctl-transport{gap:4px}.ctl .ctl-transport button{width:30px}.ctl .ctl-transport .big{width:40px;height:40px}}
 .volume{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:12px}.volume input{width:128px;margin:0;accent-color:var(--media-accent,#fff)}
 #clog{height:80px;overflow:auto;user-select:text;font-size:13px;line-height:1.45;margin-bottom:8px}
 #inp,#ntxt{width:100%;border:0;border-radius:14px;background:rgba(255,255,255,.09);color:var(--fg);padding:0 14px;font:13px "Segoe UI",sans-serif;outline:none;user-select:text}#inp{height:34px}
@@ -582,7 +627,7 @@ const tier = m => TIERS.find(t => m <= t[0]);
 let S = { widgets: [], apps: [], custom: [], zones: [], ...DEF }, CAT = { apps: [], widgets: [], icons: { fill: {}, stroke: {} } };
 let state = 'idle', look = 'idle', pend = 0, stTitle = '', stSub = '', tab = 'home', hover = false, pinned = false, dragging = false, wasOpen = false, gameMode = false;
 let snd = true, t0 = 0, idleT, leaveT, ctx, focusEnd = 0, fSel = 25, focusMin = 25, cx = 0, cy = 0, lastMove = performance.now(), dizzyUntil = 0;
-let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaScrubbing = false, mediaSeekBar = null, evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
+let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaSelectionRevision = 0, mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, lastAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaVolumePending = false, pendingAppVolume = null, pendingAppVolumeSource = '', appVolumeTimer = 0, appVolumeRevision = 0, mediaScrubbing = false, mediaSeekInFlight = false, pendingMediaSeek = null, pendingMediaSeekSource = '', mediaSeekTimer = 0, mediaSeekRevision = 0, failedMediaSeekSource = '', evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
 let voiceRecorder = null, voiceParts = [], voiceStream = null;
 let discordState = { connected: false, authorized: false, connecting: false, error: '', channel: null, users: [], voiceSettings: { mute: false, deaf: false } };
 let memoAudio = null, memoPlaying = '', currentOutput = 'default';
@@ -634,7 +679,7 @@ const on = id => (S.widgets || []).includes(id);
 const playing = () => np && np.status === 'Playing';
 const isSp = () => np && (/spotify/i.test(np.src || '') || np.source === 'spotify');
 const isYouTube = () => np && !isSp() && ['chrome', 'msedge'].includes(np.source);
-const mediaBrandIcon = () => isSp() ? 'spotify' : isYouTube() ? 'youtube' : 'equalizer';
+const mediaBrandIcon = () => isYouTube() ? 'youtube' : 'equalizer';
 const mediaLabel = () => !np ? 'Media' : isSp() ? 'Spotify' : np.source === 'msedge' ? 'YouTube · Edge' : np.source === 'chrome' ? 'YouTube · Chrome' : 'Media player';
 const npPos = () => np ? np.pos + (playing() ? (performance.now() - npAt) / 1000 : 0) : 0;
 const lyrIdx = () => { if (!np || !np.lyrics) return -1; const p = npPos() + .25 + (+S.lyricOffset || 0); let i = -1; for (let k = 0; k < np.lyrics.length; k++) { if (np.lyrics[k].t <= p) i = k; else break; } return i; };
@@ -985,6 +1030,28 @@ window.addEventListener('message',event=>{
     },error=>reply(null,error.message||'Favorite could not be saved.'));
   }
 });
+const mediaPlayerIcon = player => ['chrome', 'msedge', 'firefox'].includes(player?.source) ? 'browser' : 'equalizer';
+const mediaVolumeIcon = (value = mediaAppVolume) => `<svg class="media-volume-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/>${value <= 0 ? '<path d="m16 9 5 6m0-6-5 6"/>' : `<path d="M15 9a5 5 0 0 1 0 6"/>${value > 50 ? '<path d="M18 6a9 9 0 0 1 0 12"/>' : ''}`}</svg>`;
+const mediaPlayerSection = () => {
+  const selected = mediaPlayers.some(player => player.sourceId === selectedMediaId) ? selectedMediaId : '';
+  const count = mediaPlayers.length;
+  const current = mediaPlayers.find(player => player.sourceId === selected)
+    || mediaPlayers.find(player => player.sourceId === np?.sourceId)
+    || mediaPlayers.find(player => player.status === 'Playing')
+    || mediaPlayers[0];
+  const followActive = `<button type="button" class="media-player-option" data-media-player="" aria-pressed="${selected ? 'false' : 'true'}"><span class="media-player-option-icon">${ico('equalizer', 16)}</span><span class="media-player-option-copy"><b>Follow active session</b><small>Switch automatically to what is playing</small></span></button>`;
+  const options = mediaPlayers.map(player => `<button type="button" class="media-player-option" data-media-player="${esc(player.sourceId)}" aria-pressed="${player.sourceId === selected}" ${player.sourceId === current?.sourceId ? 'aria-current="true"' : ''}><span class="media-player-option-icon">${ico(mediaPlayerIcon(player), 16)}</span><span class="media-player-option-copy"><b>${esc(player.label)}</b><small>${esc(player.title)}</small></span><span class="media-player-option-status">${player.status === 'Playing' ? 'Playing' : 'Paused'}</span></button>`).join('');
+  const label = current?.label || 'No player';
+  return `<details class="media-player-picker">
+    <summary class="media-player-trigger" title="Switch media player" aria-label="Switch media player. Current: ${esc(label)}">
+      <span class="media-player-trigger-icon">${ico(mediaPlayerIcon(current), 16)}</span><span class="media-player-trigger-label">${esc(label)}</span>
+    </summary>
+    <div class="media-player-menu" role="group" aria-label="Choose media player">
+      <div class="media-player-menu-title">Control player</div>${followActive}${options}
+      <div class="media-player-menu-status" id="mediaPlayerStatus">${count ? `${count} available ${count === 1 ? 'player' : 'players'}` : 'No media sessions found. Start playback in an app.'}</div>
+    </div>
+  </details>`;
+};
 const TPL = {
   home: () => `<div class="home-intro"><div><h2>My workspace</h2><p>Your essentials, one click away</p></div><span class="home-tag"><i class="home-dot"></i>Ready</span></div>` + statusCard() + marketSummaryCard() + (!releaseSeen() ? releaseCard() : '') + `<div class="tiles">${order().filter(on).slice(0,6).map(id=>(TILES[id]||(()=>pluginTile(id)))()).join('')}</div>`,
   weather: () => {
@@ -1019,10 +1086,19 @@ const TPL = {
     </div>`;
   },
   whatsnew: releasePage,
-  music: () => `<div class="media-head" style="position:sticky;top:0;z-index:8;display:flex;align-items:center;gap:8px;padding:4px 0 8px;background:transparent"><span class="media-title" style="white-space:nowrap">Listening from</span><div style="position:relative;flex:1;min-width:0"><select id="mediaPlayer" aria-label="Select media player" style="appearance:none;display:block;width:100%;min-width:0;height:32px;padding:0 28px 0 11px;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:#171a22;color:#eceef3;font:500 11px 'Segoe UI',sans-serif;text-overflow:ellipsis">${mediaPlayers.length ? mediaPlayers.map(p => `<option value="${esc(p.sourceId)}" ${p.sourceId === (selectedMediaId || np?.sourceId) ? 'selected' : ''}>${esc(p.label)}${p.title ? ' · ' + esc(p.title.slice(0, 20)) : ''}</option>`).join('') : '<option>Detecting players…</option>'}</select><span aria-hidden="true" style="position:absolute;right:9px;top:7px;pointer-events:none;color:rgba(255,255,255,.65);font-size:12px">⌄</span></div><details style="position:relative;flex:none"><summary style="list-style:none;cursor:pointer;width:32px;height:32px;display:grid;place-items:center;border:1px solid rgba(255,255,255,.16);border-radius:11px;background:rgba(255,255,255,.08)" title="App volume (not system volume)" aria-label="App volume">🔊</summary><aside style="position:absolute;z-index:10;right:0;top:38px;width:190px;max-width:calc(100vw - 32px);padding:10px 12px;border:1px solid rgba(255,255,255,.14);border-radius:12px;background:#171a22;box-shadow:0 8px 24px rgba(0,0,0,.4)"><div id="appVolumeName" style="font-size:11px;margin-bottom:6px">App volume</div><input id="appVolume" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" style="width:100%"><div id="appVolumeStatus" class="muted" style="font-size:10px;margin-top:4px">${esc(mediaVolumeMessage)}</div></aside></details></div><div class="mrow">${art ? `<img src="${art}">` : `<div class="noart">${ico('music', 24)}</div>`}<div style="min-width:0"><div class="mt" id="n1"></div><div class="muted" id="n2"></div><div class="muted media-source">${esc(mediaLabel())}</div></div></div>
-    <div class="lyr" style="max-height:34px;overflow:hidden;font-size:10px;line-height:1.15"><div id="l0"></div><div id="l1"></div><div id="l2"></div></div>
-    <div class="prog"><span id="pt">0:00</span><div class="bar" id="mediaProgress" title="Seek" role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="${np?.dur || 0}" aria-valuenow="${Math.round(npPos())}"><i id="pf"></i></div><span id="pr">0:00</span></div>
-    <div class="ctl"><button data-a="mctl" data-k="prev">${ico('prev', 20)}</button><button class="big" data-a="mctl" data-k="play" id="pp">${ico('play', 20)}</button><button data-a="mctl" data-k="next">${ico('next', 20)}</button></div>
+  music: () => `<div class="media-head"><span class="media-title">Listening from</span>${mediaPlayerSection()}</div>
+    <div class="media-body"><div class="media-body-main">
+      <div class="mrow">${art ? `<img src="${art}">` : `<div class="noart">${ico('music', 24)}</div>`}<div style="min-width:0"><div class="mt" id="n1"></div><div class="muted" id="n2"></div><div class="muted media-source">${esc(mediaLabel())}</div></div></div>
+      <div class="lyr" style="max-height:34px;min-height:34px;overflow:hidden;font-size:10px;line-height:1.15"><div id="l0"></div><div id="l1"></div><div id="l2"></div></div>
+    </div></div>
+    <div class="prog"><span id="pt">0:00</span><input class="bar" id="mediaProgress" type="range" min="0" max="${np?.dur || 0}" step="0.1" value="${np?.dur ? Math.min(npPos(), np.dur) : 0}" style="--progress:${np?.dur ? Math.min(100, npPos() / np.dur * 100) : 0}%" title="Seek" aria-label="Playback position" aria-valuetext="${tm(npPos())} of ${tm(np?.dur || 0)}" ${np?.sourceId && np?.dur ? '' : 'disabled'}><span id="pr">0:00</span></div>
+    <div class="ctl"><div class="ctl-transport"><button data-a="mctl" data-k="prev" ${np?.sourceId ? '' : 'disabled'}>${ico('prev', 20)}</button><button class="big" data-a="mctl" data-k="play" id="pp" ${np?.sourceId ? '' : 'disabled'}>${ico('play', 20)}</button><button data-a="mctl" data-k="next" ${np?.sourceId ? '' : 'disabled'}>${ico('next', 20)}</button></div>
+      <div class="media-volume-widget" title="${esc(mediaVolumeMessage)}">
+        <button type="button" class="media-volume-trigger" id="appVolumeToggle" data-a="appVolumeToggle" aria-label="${mediaAppVolume > 0 ? 'Mute' : 'Unmute'} selected app" aria-pressed="${mediaAppVolume <= 0}" ${mediaVolumeAvailable ? '' : 'disabled'}>${mediaVolumeIcon()}</button>
+        <input id="appVolume" class="media-volume-range" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" style="--volume-progress:${mediaAppVolume}%" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" aria-valuetext="${mediaAppVolume} percent">
+        <span class="media-volume-status" id="appVolumeStatus" role="status" aria-live="polite">${esc(mediaVolumeMessage)}</span>
+      </div>
+    </div>
     `,
   screen: () => `<div class="muted" style="margin-bottom:10px">Choose a screen tool</div><div class="row"><button class="s pri" data-a="screenTool" data-k="color">Pick HEX</button><button class="s" data-a="screenTool" data-k="ocr">Text OCR</button><button class="s" data-a="screenTool" data-k="draw">Draw</button></div>`,
   voice: () => `<div class="muted" id="voiceStatus">Recordings are stored privately in Nib.</div>
@@ -1177,7 +1253,7 @@ function paintMus() {
 window.addEventListener('resize', () => { if (isl.classList.contains('mus')) paintMus(); });
 setInterval(() => {
   const i = lyrIdx(); if (i !== lastIdx) { paintLyr(); paintMus(); }
-  if (tab === 'music' && wasOpen && np && !mediaScrubbing) { const p = npPos(), d = np.dur || 0; if ($('#pf')) { $('#pf').style.width = d ? Math.min(100, p / d * 100) + '%' : '0'; $('#pt').textContent = tm(p); $('#pr').textContent = d ? '-' + tm(d - p) : ''; } }
+  if (tab === 'music' && wasOpen && np && !mediaScrubbing && !mediaSeekInFlight && pendingMediaSeek === null) paintMediaProgress(npPos());
 }, 250);
 
 // ---------- data
@@ -1227,9 +1303,13 @@ async function refreshMediaPlayers() {
 }
 async function pollNP() {
   if (on('music') || S.island.music !== false) {
-    const was = playing(), r = await nib.np(); np = r; npAt = performance.now(); applyMediaBrandColor(); if (r && r.artUrl) loadArt(r.artUrl); else if (!r || !r.artUrl) { art = ''; artUrl = ''; clearMediaArtwork(); applyMediaBrandColor(); }
-    refreshMediaPlayers();
-    paintNP(); paintMus(); if (was !== playing() || (wasOpen && tab === 'home')) { layout(); if (wasOpen && tab === 'home') paintPin(); }
+    const revision = mediaSelectionRevision, was = playing(), r = await nib.np();
+    if (revision === mediaSelectionRevision) {
+      np = r; npAt = performance.now(); applyMediaBrandColor(); if (r && r.artUrl) loadArt(r.artUrl); else if (!r || !r.artUrl) { art = ''; artUrl = ''; clearMediaArtwork(); applyMediaBrandColor(); }
+      refreshMediaVolume();
+      refreshMediaPlayers();
+      paintNP(); paintMus(); if (was !== playing() || (wasOpen && tab === 'home')) { layout(); if (wasOpen && tab === 'home') paintPin(); }
+    }
   }
   setTimeout(pollNP, (tab === 'music' && wasOpen) || playing() ? 1500 : 3500);
 }
@@ -1294,6 +1374,17 @@ pin.addEventListener('keydown', async e => {
 pin.addEventListener('input', e => {
   if (e.target.id === 'ntxt') { notes[nIdx].text = e.target.value; paintTabs(); clearTimeout(saveT); saveT = setTimeout(saveNotes, 400); }
   if (e.target.id === 'frng') setSel(+e.target.value);
+  if (e.target.id === 'appVolume') {
+    const value = Number(e.target.value);
+    updateAppVolumeDisplay(value);
+    queueAppVolumeLevel(value);
+  }
+  if (e.target.id === 'mediaProgress') {
+    const seconds = Number(e.target.value);
+    mediaScrubbing = true;
+    paintMediaProgress(seconds);
+    queueMediaSeek(seconds);
+  }
 });
 pin.addEventListener('focusout', e => { if (['inp', 'ntxt'].includes(e.target.id)) nib.focusable(false); });
 
@@ -1343,7 +1434,19 @@ const ACT = {
       if (result.status) updateDiscordStatus(result.status);
     } catch (error) { alert(error.message || 'Discord voice setting could not be changed.'); }
   },
-  mctl: async d => { await nib.music(d.k); setTimeout(() => { if (!pollBusy) pollNP2(); }, 500); },
+  mctl: async d => {
+    try {
+      const ok = await nib.music(d.k);
+      const status = $('#mediaPlayerStatus');
+      if (status) status.textContent = ok ? 'Control sent to the selected media session.' : 'The selected media session did not accept that control.';
+      setTimeout(() => { if (!pollBusy) pollNP2(); }, 500);
+    } catch (error) {
+      const status = $('#mediaPlayerStatus');
+      if (status) status.textContent = 'Media control failed: ' + error.message;
+      console.error('[Nib media] Control failed:', error);
+    }
+  },
+  appVolumeToggle: () => toggleAppVolume(),
   tidy: async () => fm(await nib.tidy()), undo: async () => fm(await nib.undo()),
   fmin: d => setSel(+d.m), fstart: () => { focusMin = fSel; focusEnd = Date.now() + focusMin * 60000; paintPin(); layout(); }, fstop: () => { focusEnd = 0; paintPin(); layout(); }, fadd: () => { focusEnd += 5 * 60000; focusMin += 5; paintPin(); },
   allow: () => answer('allow'), deny: () => answer('deny'), dismiss: () => goIdle(),
@@ -1428,85 +1531,263 @@ const ACT = {
   cof: async d => { coffee = await nib.coffee(+d.m); paintPin(); },
   clc: async () => { const r = await nib.claudeSet({ connect: !cl.connected }); if (!r.error) cl = r; paintPin(); }, clg: async () => { cl = await nib.claudeSet({ gate: !cl.gate }); paintPin(); }
 };
+function updateAppVolumeDisplay(value) {
+  const percent = Math.round(value);
+  const slider = $('#appVolume'), trigger = $('#appVolumeToggle');
+  if (slider) { slider.setAttribute('aria-valuetext', percent + ' percent'); slider.style.setProperty('--volume-progress', percent + '%'); slider.disabled = !mediaVolumeAvailable; }
+  if (trigger) {
+    const muted = percent <= 0;
+    trigger.disabled = !mediaVolumeAvailable || mediaVolumePending;
+    trigger.setAttribute('aria-label', (muted ? 'Unmute' : 'Mute') + ' selected app');
+    trigger.setAttribute('aria-pressed', String(muted));
+    trigger.title = (muted ? 'Unmute' : 'Mute') + ' selected app';
+    trigger.innerHTML = mediaVolumeIcon(percent);
+  }
+}
+function setAppVolumeMessage(message) {
+  mediaVolumeMessage = message;
+  const status = $('#appVolumeStatus'), rail = $('.media-volume-widget');
+  if (status) status.textContent = message;
+  if (rail) rail.title = message;
+}
+async function setAppVolumeLevel(value, source = np?.sourceId) {
+  const target = Math.round(Number(value));
+  if (!source || !mediaVolumeAvailable || mediaVolumePending || !Number.isFinite(target)) return;
+  const next = Math.max(0, Math.min(100, target));
+  const previous = mediaAppVolume, previousRestore = lastAppVolume, revision = ++appVolumeRevision;
+  if (next === 0 && previous > 0) lastAppVolume = previous;
+  else if (next > 0) lastAppVolume = next;
+  mediaAppVolume = next;
+  mediaVolumePending = true;
+  const slider = $('#appVolume');
+  if (slider) slider.value = String(next);
+  updateAppVolumeDisplay(next);
+  setAppVolumeMessage(next === 0 ? 'Muting selected app…' : 'Changing selected app volume…');
+  try {
+    const result = await nib.mediaVolumeSet(source, next / 100);
+    if (revision !== appVolumeRevision || source !== np?.sourceId) return;
+    if (result.available) {
+      mediaVolumeAvailable = true;
+      mediaAppVolume = Math.round(result.volume * 100);
+      if (mediaAppVolume > 0) lastAppVolume = mediaAppVolume;
+      if (pendingAppVolume === null) {
+        if (slider) slider.value = String(mediaAppVolume);
+        updateAppVolumeDisplay(mediaAppVolume);
+      } else updateAppVolumeDisplay(pendingAppVolume);
+      setAppVolumeMessage(mediaAppVolume === 0 ? 'Muted for this app' : 'Changes this app only');
+    } else {
+      mediaVolumeAvailable = false;
+      pendingAppVolume = null; pendingAppVolumeSource = '';
+      mediaAppVolume = previous; lastAppVolume = previousRestore;
+      if (slider) slider.value = String(previous);
+      updateAppVolumeDisplay(previous);
+      setAppVolumeMessage(result.error || 'Could not change app volume.');
+    }
+  } catch (error) {
+    if (revision !== appVolumeRevision || source !== np?.sourceId) return;
+    mediaAppVolume = previous; lastAppVolume = previousRestore;
+    if (pendingAppVolume === null && slider) slider.value = String(previous);
+    updateAppVolumeDisplay(pendingAppVolume === null ? previous : pendingAppVolume);
+    setAppVolumeMessage('Could not change app volume: ' + error.message);
+  } finally {
+    if (revision === appVolumeRevision) {
+      mediaVolumePending = false;
+      const queued = pendingAppVolume;
+      updateAppVolumeDisplay(queued === null ? mediaAppVolume : queued);
+      if (queued !== null && pendingAppVolumeSource === np?.sourceId) appVolumeTimer = setTimeout(flushAppVolumeLevel, 50);
+    }
+  }
+}
+function flushAppVolumeLevel() {
+  appVolumeTimer = 0;
+  if (mediaVolumePending || pendingAppVolume === null) return;
+  const source = pendingAppVolumeSource, next = pendingAppVolume;
+  pendingAppVolume = null; pendingAppVolumeSource = '';
+  if (!mediaVolumeAvailable || !source || source !== np?.sourceId || next === mediaAppVolume) return;
+  setAppVolumeLevel(next, source);
+}
+function queueAppVolumeLevel(value, immediate = false) {
+  const source = np?.sourceId, next = Math.round(Number(value));
+  if (!source || !mediaVolumeAvailable || !Number.isFinite(next)) return;
+  pendingAppVolume = Math.max(0, Math.min(100, next));
+  pendingAppVolumeSource = source;
+  if (mediaVolumePending) return;
+  if (immediate) {
+    clearTimeout(appVolumeTimer);
+    appVolumeTimer = setTimeout(flushAppVolumeLevel, 0);
+  } else if (!appVolumeTimer) appVolumeTimer = setTimeout(flushAppVolumeLevel, 0);
+}
+async function toggleAppVolume() {
+  if (!np?.sourceId || !mediaVolumeAvailable || mediaVolumePending) return;
+  clearTimeout(appVolumeTimer); appVolumeTimer = 0;
+  const current = pendingAppVolume === null ? mediaAppVolume : pendingAppVolume;
+  pendingAppVolume = null; pendingAppVolumeSource = '';
+  const next = current > 0 ? 0 : Math.max(1, lastAppVolume || 50);
+  await setAppVolumeLevel(next, np.sourceId);
+}
 async function refreshMediaVolume() {
   const source = np?.sourceId;
   if (!source || source === mediaVolumeTarget) return;
   mediaVolumeTarget = source;
+  clearTimeout(appVolumeTimer); appVolumeTimer = 0; pendingAppVolume = null; pendingAppVolumeSource = '';
+  appVolumeRevision++; mediaVolumePending = false; lastAppVolume = 50;
   mediaVolumeAvailable = false;
-  mediaVolumeMessage = 'Reading app volume…';
-  const status = $('#appVolumeStatus');
-  if (status) status.textContent = mediaVolumeMessage;
+  updateAppVolumeDisplay(mediaAppVolume);
+  setAppVolumeMessage('Reading app volume…');
   const result = await nib.mediaVolumeGet(source);
   if (source !== np?.sourceId) return;
   const input = $('#appVolume');
   if (result.available) {
     mediaVolumeAvailable = true;
     mediaAppVolume = Math.round(result.volume * 100);
+    if (mediaAppVolume > 0) lastAppVolume = mediaAppVolume;
     if (input) input.value = mediaAppVolume;
-    const name = $('#appVolumeName');
-    if (name) name.textContent = (np.source || 'Selected app') + ' volume';
-    mediaVolumeMessage = 'Changes this app only';
-  } else mediaVolumeMessage = result.error || 'App volume is unavailable.';
-  if (status) status.textContent = mediaVolumeMessage;
+    updateAppVolumeDisplay(mediaAppVolume);
+    setAppVolumeMessage('Changes this app only');
+  } else { updateAppVolumeDisplay(mediaAppVolume); setAppVolumeMessage(result.error || 'App volume is unavailable.'); }
 }
-let pollBusy = false; const pollNP2 = async () => { pollBusy = true; np = await nib.np(); npAt = performance.now(); applyMediaBrandColor(); if (np?.artUrl) loadArt(np.artUrl); else { art = ''; artUrl = ''; clearMediaArtwork(); applyMediaBrandColor(); } refreshMediaPlayers(); paintNP(); paintMus(); refreshMediaVolume(); layout(); pollBusy = false; };
+let pollBusy = 0; const pollNP2 = async () => {
+  const revision = mediaSelectionRevision;
+  pollBusy++;
+  try {
+    const next = await nib.np();
+    if (revision !== mediaSelectionRevision) return;
+    if (np?.sourceId !== next?.sourceId) resetMediaSeekQueue();
+    np = next; npAt = performance.now(); applyMediaBrandColor();
+    if (np?.artUrl) loadArt(np.artUrl); else { art = ''; artUrl = ''; clearMediaArtwork(); applyMediaBrandColor(); }
+    refreshMediaPlayers(); paintNP(); paintMus(); refreshMediaVolume(); layout();
+  } finally { pollBusy--; }
+};
 document.addEventListener('change', e => {
+  if (e.target.id === 'mediaProgress') seekMediaToInput(e.target);
   if(e.target.id==='vmInput'){localStorage.setItem('nib:mic',e.target.value);voiceMsg('New recordings will use '+e.target.selectedOptions[0]?.text+'.');}
   if(e.target.id==='vmOutput'){localStorage.setItem('nib:output',e.target.value);voiceMsg('Memo playback will use '+e.target.selectedOptions[0]?.text+'.');}
-  if(e.target.id==='mediaPlayer' && e.target.value && !e.target.value.startsWith('Detecting')) {
-    selectedMediaId = e.target.value; nib.mediaSelect(selectedMediaId); pollNP2();
-  }
-  if(e.target.id==='appVolume') {
-    const source = np?.sourceId, next = Number(e.target.value), status = $('#appVolumeStatus');
-    if (!source || !Number.isFinite(next)) return;
-    nib.mediaVolumeSet(source, next / 100).then(result => {
-      if (source !== np?.sourceId) return;
-      if (result.available) { mediaAppVolume = next; mediaVolumeMessage = 'Changes this app only'; if (status) status.textContent = mediaVolumeMessage; }
-      else { e.target.value = mediaAppVolume; mediaVolumeMessage = result.error || 'Could not change app volume.'; if (status) status.textContent = mediaVolumeMessage; }
-    }).catch(error => {
-      e.target.value = mediaAppVolume;
-      mediaVolumeMessage = 'Could not change app volume: ' + error.message;
-      if (status) status.textContent = mediaVolumeMessage;
-    });
-  }
+  if(e.target.id==='appVolume') queueAppVolumeLevel(Number(e.target.value), true);
 });
-function mediaSeekFromPointer(e) {
-  if (!mediaSeekBar || !np?.dur) return null;
-  const rect = mediaSeekBar.getBoundingClientRect(), ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-  const seconds = ratio * np.dur, fill = $('#pf');
-  if (fill) fill.style.width = ratio * 100 + '%';
-  if ($('#pt')) $('#pt').textContent = tm(seconds);
-  if ($('#pr')) $('#pr').textContent = '-' + tm(np.dur - seconds);
-  mediaSeekBar.setAttribute('aria-valuenow', String(Math.round(seconds)));
-  return seconds;
+function paintMediaProgress(seconds) {
+  const bar = $('#mediaProgress'), duration = np?.dur || 0;
+  if (!bar) return;
+  const position = Math.max(0, Math.min(duration, Number(seconds) || 0));
+  bar.max = String(duration);
+  bar.value = String(position);
+  bar.style.setProperty('--progress', (duration ? position / duration * 100 : 0) + '%');
+  bar.setAttribute('aria-valuetext', tm(position) + ' of ' + tm(duration));
+  $('#pt').textContent = tm(position);
+  $('#pr').textContent = duration ? '-' + tm(duration - position) : '';
 }
-document.addEventListener('pointerdown', e => {
-  const bar = e.target.closest('#mediaProgress'); if (!bar || !np?.dur) return;
-  mediaScrubbing = true; mediaSeekBar = bar;
-  if (bar.setPointerCapture) bar.setPointerCapture(e.pointerId);
-  e.preventDefault(); mediaSeekFromPointer(e);
-});
-document.addEventListener('pointermove', e => { if (mediaScrubbing) mediaSeekFromPointer(e); });
-document.addEventListener('pointerup', e => {
-  if (!mediaScrubbing) return;
-  const bar = mediaSeekBar, seconds = mediaSeekFromPointer(e);
-  mediaScrubbing = false; mediaSeekBar = null;
-  if (seconds === null) return;
-  np.pos = seconds; npAt = performance.now();
+function seekMediaToInput(bar) {
+  const seconds = Number(bar.value);
+  if (!np?.sourceId || !np.dur || !Number.isFinite(seconds)) { mediaScrubbing = false; return; }
+  mediaScrubbing = false;
+  queueMediaSeek(seconds, true);
+}
+function resetMediaSeekQueue() {
+  clearTimeout(mediaSeekTimer); mediaSeekTimer = 0;
+  pendingMediaSeek = null; pendingMediaSeekSource = ''; failedMediaSeekSource = '';
+  mediaSeekRevision++; mediaScrubbing = false;
+}
+function queueMediaSeek(seconds, immediate = false) {
+  const source = np?.sourceId, duration = np?.dur || 0, target = Number(seconds);
+  if (!source || !duration || !Number.isFinite(target) || (failedMediaSeekSource === source && !immediate)) return;
+  if (immediate && failedMediaSeekSource === source) failedMediaSeekSource = '';
+  const position = Math.max(0, Math.min(duration, target));
+  np.pos = position; npAt = performance.now();
+  pendingMediaSeek = position; pendingMediaSeekSource = source;
+  const bar = $('#mediaProgress');
   if (bar) bar.title = 'Seeking…';
-  nib.mediaSeek(seconds).then(ok => {
-    if (bar) bar.title = ok ? 'Seek' : 'Seeking is unavailable for this player';
-    if (!ok) pollNP2();
+  if (mediaSeekInFlight) return;
+  if (immediate) {
+    clearTimeout(mediaSeekTimer);
+    mediaSeekTimer = setTimeout(flushMediaSeek, 0);
+  } else if (!mediaSeekTimer) mediaSeekTimer = setTimeout(flushMediaSeek, 0);
+}
+function flushMediaSeek() {
+  mediaSeekTimer = 0;
+  if (mediaSeekInFlight || pendingMediaSeek === null) return;
+  const source = pendingMediaSeekSource, seconds = pendingMediaSeek;
+  pendingMediaSeek = null; pendingMediaSeekSource = '';
+  if (!source || source !== np?.sourceId) return;
+  const revision = ++mediaSeekRevision;
+  mediaSeekInFlight = true;
+  Promise.resolve().then(() => nib.mediaSeek(seconds)).then(ok => {
+    if (revision !== mediaSeekRevision || source !== np?.sourceId) return;
+    if (ok) {
+      const bar = $('#mediaProgress');
+      if (pendingMediaSeek === null && bar) bar.title = 'Seek';
+      return;
+    }
+    failedMediaSeekSource = source;
+    pendingMediaSeek = null; pendingMediaSeekSource = '';
+    const bar = $('#mediaProgress');
+    if (bar) bar.title = 'Seeking is unavailable for this player';
+    pollNP2();
   }).catch(error => {
+    if (revision !== mediaSeekRevision || source !== np?.sourceId) return;
+    failedMediaSeekSource = source;
+    pendingMediaSeek = null; pendingMediaSeekSource = '';
+    const bar = $('#mediaProgress');
     if (bar) bar.title = 'Seek failed: ' + error.message;
     pollNP2();
+  }).finally(() => {
+    mediaSeekInFlight = false;
+    if (pendingMediaSeek !== null && pendingMediaSeekSource === np?.sourceId)
+      mediaSeekTimer = setTimeout(flushMediaSeek, 50);
   });
+}
+document.addEventListener('pointercancel', e => {
+  if (!e.target.closest?.('#mediaProgress') || !mediaScrubbing) return;
+  mediaScrubbing = false;
+  paintMediaProgress(npPos());
 });
-document.addEventListener('pointercancel', () => {
-  if (!mediaScrubbing) return;
-  mediaScrubbing = false; mediaSeekBar = null; paintNP();
+document.addEventListener('click', e => {
+  const playerChoice = e.target.closest('[data-media-player]');
+  if (playerChoice) {
+    resetMediaSeekQueue();
+    const previous = selectedMediaId;
+    const next = playerChoice.dataset.mediaPlayer || '';
+    const picker = playerChoice.closest('.media-player-picker');
+    const previousNowPlaying = np, previousArt = art, previousArtUrl = artUrl;
+    const revision = ++mediaSelectionRevision;
+    selectedMediaId = next;
+    const player = mediaPlayers.find(item => item.sourceId === next);
+    if (player) {
+      const samePlayer = np?.sourceId === next;
+      np = {
+        ...(samePlayer ? np : {}),
+        title: player.title,
+        artist: player.artist,
+        status: player.status,
+        source: player.source,
+        src: player.sourceId,
+        sourceId: player.sourceId,
+        pos: samePlayer ? np.pos : 0,
+        dur: samePlayer ? np.dur : 0,
+        artUrl: samePlayer ? np.artUrl : ''
+      };
+      npAt = performance.now();
+      if (!samePlayer) { art = ''; artUrl = ''; clearMediaArtwork(); }
+      paintNP(); paintMus();
+    }
+    if (picker) picker.open = false;
+    if (wasOpen && tab === 'music') paintPin();
+    else layout();
+    nib.mediaSelect(next).then(async () => {
+      if (revision !== mediaSelectionRevision) return;
+      await pollNP2();
+    }).catch(error => {
+      if (revision !== mediaSelectionRevision) return;
+      resetMediaSeekQueue();
+      selectedMediaId = previous;
+      np = previousNowPlaying; art = previousArt; artUrl = previousArtUrl;
+      applyMediaBrandColor(); paintNP(); paintMus(); layout();
+      console.error('[Nib media] Player selection failed:', error);
+    });
+    return;
+  }
+  const b = e.target.closest('[data-a]');
+  if (b && ACT[b.dataset.a]) ACT[b.dataset.a](b.dataset);
+  else if (!e.target.closest('#menuBox')) menuOff();
 });
-document.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b && ACT[b.dataset.a]) ACT[b.dataset.a](b.dataset); else if (!e.target.closest('#menuBox')) menuOff(); });
 const answer = d => { const id = pend; if (!id) return; nib.decide(id, d); set('work', d === 'allow' ? 'Working' : 'Denied', ''); };
 
 // ---------- Claude Code events (optional)
@@ -1620,7 +1901,7 @@ let dragSt = null, noClick = false;
 nib.onPos(p => { if (p.free !== posInfo.free || p.up !== posInfo.up || p.attached !== posInfo.attached) { posInfo = p; layout(); } });
 $('#nav').addEventListener('wheel', e => { if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) { e.currentTarget.scrollLeft += e.deltaY; e.preventDefault(); } }, { passive: false });
 isl.addEventListener('pointerdown', e => {
-  if (gameMode || e.button !== 0 || (S.island && S.island.lock) || e.target.closest('button,input,textarea,select,a,#menuBox,[data-a]')) return;
+  if (gameMode || e.button !== 0 || (S.island && S.island.lock) || e.target.closest('button,input,textarea,select,a,summary,#menuBox,[data-a],#mediaProgress')) return;
   dragSt = { id: e.pointerId, x: e.screenX, y: e.screenY };
 });
 isl.addEventListener('pointermove', e => {
