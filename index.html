@@ -634,7 +634,7 @@ const on = id => (S.widgets || []).includes(id);
 const playing = () => np && np.status === 'Playing';
 const isSp = () => np && (/spotify/i.test(np.src || '') || np.source === 'spotify');
 const isYouTube = () => np && !isSp() && ['chrome', 'msedge'].includes(np.source);
-const mediaBrandIcon = () => isSp() ? 'spotify' : isYouTube() ? 'youtube' : 'equalizer';
+const mediaBrandIcon = () => isYouTube() ? 'youtube' : 'equalizer';
 const mediaLabel = () => !np ? 'Media' : isSp() ? 'Spotify' : np.source === 'msedge' ? 'YouTube · Edge' : np.source === 'chrome' ? 'YouTube · Chrome' : 'Media player';
 const npPos = () => np ? np.pos + (playing() ? (performance.now() - npAt) / 1000 : 0) : 0;
 const lyrIdx = () => { if (!np || !np.lyrics) return -1; const p = npPos() + .25 + (+S.lyricOffset || 0); let i = -1; for (let k = 0; k < np.lyrics.length; k++) { if (np.lyrics[k].t <= p) i = k; else break; } return i; };

@@ -43,7 +43,7 @@ function create({ file, enc, dec, open, clientId, onChange }) {
     const j = await r.json().catch(() => null), it = j && j.item; if (!it || j.currently_playing_type !== 'track') return null;
     const on = !!j.is_playing; last = on ? 'Playing' : 'Paused';
     const im = (it.album && it.album.images) || [], art = (im.find(x => x.width <= 320 && x.width >= 150) || im[0] || {}).url || '';
-    return { title: it.name, artist: it.artists.map(x => x.name).join(', '), artist1: it.artists[0] ? it.artists[0].name : '', album: it.album ? it.album.name : '',
+    return { title: it.name, artist: it.artists.map(x => x.name).join(', '), artist1: it.artists[0] ? it.artists[0].name : '', album: it.album ? it.album.name : '', source: 'spotify',
       status: on ? 'Playing' : 'Paused', pos: (j.progress_ms || 0) / 1000 + (on ? (Date.now() - t0) / 2000 : 0), dur: (it.duration_ms || 0) / 1000, src: 'Spotify', api: true, artUrl: art };
   }
   async function control(cmd) {   // fallback when the Windows session isn't available (Premium accounts only)
