@@ -180,13 +180,17 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 [data-theme="light"] .media-player-option:hover,[data-theme="light"] .media-player-option[aria-pressed="true"]{background:rgba(17,24,39,.07)}
 [data-theme="light"] .media-player-option-icon{background:rgba(17,24,39,.06)}
 @media(max-width:340px){.media-player-trigger{max-width:42px;padding:0 10px}.media-player-trigger-label{display:none}.media-player-option-status{display:none}}
-.media-body{display:flex;align-items:stretch;gap:12px;min-width:0}.media-body-main{flex:1;min-width:0}
-.media-volume-rail{display:flex;flex:none;flex-direction:column;align-items:center;justify-content:space-between;width:28px;min-height:110px;padding:2px 0}
-.media-volume-range{width:20px;height:86px;margin:0;accent-color:var(--media-accent,#9bb0ff);cursor:pointer;writing-mode:vertical-lr;direction:rtl;touch-action:none}
+.media-body{display:flex;min-width:0}.media-body-main{flex:1;min-width:0}
+.media-volume-control{display:flex;align-items:center;gap:7px;min-width:0;height:20px;margin-top:2px;color:var(--dim)}
+.media-volume-icon{display:grid;place-items:center;flex:none;width:14px;height:14px;color:var(--media-accent,#b8c5d5)}
+.media-volume-control input[type=range].media-volume-range{-webkit-appearance:none;appearance:none;flex:1;width:auto;min-width:48px;height:14px;margin:0;padding:0;border:0;border-radius:7px;background:linear-gradient(90deg,var(--media-accent,#b8c5d5) 0,var(--media-accent,#b8c5d5) var(--volume,50%),var(--media-track,rgba(255,255,255,.18)) var(--volume,50%),var(--media-track,rgba(255,255,255,.18)) 100%);cursor:pointer;touch-action:pan-y}
+.media-volume-range::-webkit-slider-runnable-track{height:4px;border-radius:2px;background:transparent}
+.media-volume-range::-webkit-slider-thumb{-webkit-appearance:none;width:9px;height:9px;margin-top:-2.5px;border:1px solid var(--media-accent,#b8c5d5);border-radius:50%;background:#fff;box-shadow:0 1px 3px #0005}
 .media-volume-range:focus-visible{outline:2px solid var(--media-accent,#9bb0ff);outline-offset:3px;border-radius:999px}
 .media-volume-range:disabled{opacity:.42;cursor:not-allowed}
-.media-volume-value{color:var(--dim);font-size:9px;font-variant-numeric:tabular-nums}
+.media-volume-value{flex:none;width:28px;color:var(--dim);font-size:9px;font-variant-numeric:tabular-nums;text-align:right}
 .media-volume-status{position:absolute;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+[data-theme="light"] .media-volume-range{--media-track:rgba(17,24,39,.16)}
 .mrow{display:flex;gap:12px;align-items:center}.mrow img,.mrow .noart{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:rgba(255,255,255,.08);display:grid;place-items:center}
 .mt{font-size:15px;font-weight:700}.lyr{margin:10px 0 6px;min-height:66px;line-height:1.4}.lyr div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .3s}
 #l0,#l2{font-size:12.5px;color:rgba(255,255,255,.4)}#l1{font-size:15px;font-weight:700;margin:2px 0}
@@ -1078,11 +1082,13 @@ const TPL = {
   music: () => `<div class="media-head"><span class="media-title">Listening from</span>${mediaPlayerSection()}</div>
     <div class="media-body"><div class="media-body-main">
       <div class="mrow">${art ? `<img src="${art}">` : `<div class="noart">${ico('music', 24)}</div>`}<div style="min-width:0"><div class="mt" id="n1"></div><div class="muted" id="n2"></div><div class="muted media-source">${esc(mediaLabel())}</div></div></div>
-      <div class="lyr" style="max-height:34px;overflow:hidden;font-size:10px;line-height:1.15"><div id="l0"></div><div id="l1"></div><div id="l2"></div></div>
-    </div><label class="media-volume-rail" title="${esc(mediaVolumeMessage)}">
-      <input id="appVolume" class="media-volume-range" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" aria-valuetext="${mediaAppVolume} percent">
-      <span class="media-volume-value" id="appVolumeValue">${mediaAppVolume}%</span><span class="media-volume-status" id="appVolumeStatus" role="status" aria-live="polite">${esc(mediaVolumeMessage)}</span>
-    </label></div>
+      <div class="lyr" style="max-height:34px;min-height:34px;overflow:hidden;font-size:10px;line-height:1.15"><div id="l0"></div><div id="l1"></div><div id="l2"></div></div>
+      <label class="media-volume-control" title="${esc(mediaVolumeMessage)}">
+        <svg class="media-volume-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/></svg>
+        <input id="appVolume" class="media-volume-range" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" style="--volume:${mediaAppVolume}%" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" aria-valuetext="${mediaAppVolume} percent">
+        <span class="media-volume-value" id="appVolumeValue">${mediaAppVolume}%</span><span class="media-volume-status" id="appVolumeStatus" role="status" aria-live="polite">${esc(mediaVolumeMessage)}</span>
+      </label>
+    </div></div>
     <div class="prog"><span id="pt">0:00</span><input class="bar" id="mediaProgress" type="range" min="0" max="${np?.dur || 0}" step="0.1" value="${np?.dur ? Math.min(npPos(), np.dur) : 0}" style="--progress:${np?.dur ? Math.min(100, npPos() / np.dur * 100) : 0}%" title="Seek" aria-label="Playback position" aria-valuetext="${tm(npPos())} of ${tm(np?.dur || 0)}" ${np?.sourceId && np?.dur ? '' : 'disabled'}><span id="pr">0:00</span></div>
     <div class="ctl"><button data-a="mctl" data-k="prev" ${np?.sourceId ? '' : 'disabled'}>${ico('prev', 20)}</button><button class="big" data-a="mctl" data-k="play" id="pp" ${np?.sourceId ? '' : 'disabled'}>${ico('play', 20)}</button><button data-a="mctl" data-k="next" ${np?.sourceId ? '' : 'disabled'}>${ico('next', 20)}</button></div>
     `,
@@ -1511,11 +1517,11 @@ function updateAppVolumeDisplay(value) {
   const percent = Math.round(value);
   const output = $('#appVolumeValue'), slider = $('#appVolume');
   if (output) output.textContent = percent + '%';
-  if (slider) slider.setAttribute('aria-valuetext', percent + ' percent');
+  if (slider) { slider.setAttribute('aria-valuetext', percent + ' percent'); slider.style.setProperty('--volume', percent + '%'); }
 }
 function setAppVolumeMessage(message) {
   mediaVolumeMessage = message;
-  const status = $('#appVolumeStatus'), rail = $('.media-volume-rail');
+  const status = $('#appVolumeStatus'), rail = $('.media-volume-control');
   if (status) status.textContent = message;
   if (rail) rail.title = message;
 }
