@@ -26,6 +26,18 @@ test('island transparency affects its surface without fading content or themed e
   assert.doesNotMatch(html, /\[data-theme="(?:light|custom|night)"\] #clip\{background:/);
 });
 
+test('notch corner edges follow the same surface colors as the island', () => {
+  assert.match(html, /#island::before,#island::after\{[^}]*linear-gradient\(180deg,var\(--surface-bg\).*var\(--surface-tint\)/);
+  assert.match(html, /#island::before\{[^}]*mask:radial-gradient\(circle at 0 100%,transparent 11\.4px,#000 12px\)/);
+  assert.match(html, /#island::after\{[^}]*mask:radial-gradient\(circle at 100% 100%,transparent 11\.4px,#000 12px\)/);
+  assert.doesNotMatch(html, /#island\.open::before,#island\.open::after,#island\.mus::before,#island\.mus::after\{background:var\(--surface-bg\)\}/);
+});
+
+test('transparent island window keeps masked corner pixels transparent', () => {
+  const islandWindow = main.slice(main.indexOf('const makeWindow = () =>'), main.indexOf('// throw the island window away'));
+  assert.match(islandWindow, /transparent: true, backgroundColor: '#00000000'/);
+});
+
 test('cherry blossoms remain visible on custom colors and at folded size', () => {
   assert.match(html, /#island\[data-blossoms="on"\] #weather-sky\{opacity:\.52\}/);
   assert.match(html, /\.season-particle\.blossom\{[^}]*drop-shadow\(0 1px 1px #24101ddd\) drop-shadow\(0 0 2px #fff9\)/);

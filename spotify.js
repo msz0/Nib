@@ -1,5 +1,4 @@
-// Official Spotify Web API sign-in (PKCE, no client secret). Gives exact playback position and track details,
-// which makes the lyric sync accurate. Spotify's API has no lyrics endpoint; lyrics still come from LRCLIB.
+// Read-only Spotify API sign-in for optional track details and lyric timing. Playback commands use Windows media sessions.
 const fs = require('fs'), crypto = require('crypto');
 const AUTH = process.env.NIB_SPOTIFY_AUTH || 'https://accounts.spotify.com';
 const API = process.env.NIB_SPOTIFY_API || 'https://api.spotify.com';
@@ -8,7 +7,7 @@ const b64 = b => b.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').re
 const form = o => new URLSearchParams(o).toString();
 
 function create({ file, enc, dec, open, clientId, onChange }) {
-  let tok = null, verifier = '', state = '', last = 'Paused';
+  let tok = null, verifier = '', state = '';
   const load = () => { try { tok = JSON.parse(dec(fs.readFileSync(file))); } catch { tok = null; } };
   const save = () => { try { if (tok) fs.writeFileSync(file, enc(JSON.stringify(tok))); else fs.rmSync(file, { force: true }); } catch {} };
   async function token(body) {
@@ -22,7 +21,7 @@ function create({ file, enc, dec, open, clientId, onChange }) {
     const id = clientId(); if (!id) throw new Error('Enter your Spotify Client ID first');
     verifier = b64(crypto.randomBytes(48)); state = b64(crypto.randomBytes(12));
     open(AUTH + '/authorize?' + form({ client_id: id, response_type: 'code', redirect_uri: REDIRECT, code_challenge_method: 'S256',
-      code_challenge: b64(crypto.createHash('sha256').update(verifier).digest()), scope: 'user-read-playback-state user-read-currently-playing user-modify-playback-state', state }));
+      code_challenge: b64(crypto.createHash('sha256').update(verifier).digest()), scope: 'user-read-playback-state user-read-currently-playing', state }));
   }
   async function callback(q) {
     if (q.get('error')) throw new Error('Spotify said: ' + q.get('error'));
@@ -41,24 +40,12 @@ function create({ file, enc, dec, open, clientId, onChange }) {
     const r = await fetch(API + '/v1/me/player/currently-playing', { headers: { Authorization: 'Bearer ' + a } }).catch(() => null);
     if (!r) return null; if (r.status === 401 && tok) { tok.exp = 0; return null; } if (!r.ok || r.status === 204) return null;
     const j = await r.json().catch(() => null), it = j && j.item; if (!it || j.currently_playing_type !== 'track') return null;
-    const on = !!j.is_playing; last = on ? 'Playing' : 'Paused';
+    const on = !!j.is_playing;
     const im = (it.album && it.album.images) || [], art = (im.find(x => x.width <= 320 && x.width >= 150) || im[0] || {}).url || '';
-    return { title: it.name, artist: it.artists.map(x => x.name).join(', '), artist1: it.artists[0] ? it.artists[0].name : '', album: it.album ? it.album.name : '',
+    return { title: it.name, artist: it.artists.map(x => x.name).join(', '), artist1: it.artists[0] ? it.artists[0].name : '', album: it.album ? it.album.name : '', source: 'spotify',
       status: on ? 'Playing' : 'Paused', pos: (j.progress_ms || 0) / 1000 + (on ? (Date.now() - t0) / 2000 : 0), dur: (it.duration_ms || 0) / 1000, src: 'Spotify', api: true, artUrl: art };
   }
-  async function control(cmd) {   // fallback when the Windows session isn't available (Premium accounts only)
-    const a = await access(); if (!a) return false;
-    const [method, url] = cmd === 'play' ? ['PUT', last === 'Playing' ? '/v1/me/player/pause' : '/v1/me/player/play'] : ['POST', cmd === 'next' ? '/v1/me/player/next' : '/v1/me/player/previous'];
-    const r = await fetch(API + url, { method, headers: { Authorization: 'Bearer ' + a, 'content-length': '0' } }).catch(() => null);
-    return !!r && (r.ok || r.status === 204);
-  }
-  async function seek(seconds) {
-    const a = await access(); if (!a || !Number.isFinite(seconds)) return false;
-    const position = Math.max(0, Math.round(seconds * 1000));
-    const r = await fetch(API + '/v1/me/player/seek?position_ms=' + position, { method: 'PUT', headers: { Authorization: 'Bearer ' + a } }).catch(() => null);
-    return !!r && (r.ok || r.status === 204);
-  }
   load();
-  return { control, connect, callback, playing, seek, connected: () => !!tok, disconnect: () => { tok = null; save(); onChange(false); }, REDIRECT };
+  return { connect, callback, playing, connected: () => !!tok, disconnect: () => { tok = null; save(); onChange(false); }, REDIRECT };
 }
 module.exports = { create, REDIRECT };

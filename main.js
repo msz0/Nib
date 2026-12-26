@@ -24,7 +24,7 @@ const { createDiscordRpc } = require('./discord-rpc');
 const W = 520, H = 400, APP_ICON = path.join(__dirname, 'assets', 'icon.ico');
 const GATE = new Set(['Bash', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const CATALOG = {
-  widgets: [['music', 'Media controls', 'Control Spotify or YouTube from one place', 'spotify'], ['focus', 'Focus timer', 'A timer for focused work, in the island', 'focus'], ['notes', 'Notes', 'A quick notepad, always at hand', 'notepad'],
+  widgets: [['music', 'Media controls', 'Control Spotify or YouTube from one place', 'equalizer'], ['focus', 'Focus timer', 'A timer for focused work, in the island', 'focus'], ['notes', 'Notes', 'A quick notepad, always at hand', 'notepad'],
     ['clip', 'Clipboard', 'Your last copies. Click one to copy it again', 'clip'], ['files', 'Files', 'Drop files to sort them, tidy Downloads', 'folder'], ['calendar', 'Calendar', 'Your next events, with a chime when one starts', 'outlookcal'], ['weather', 'Weather', 'Live local weather and air quality', 'weather'],
     ['apps', 'Apps', 'A launcher with your favourite apps', 'apps'], ['chat', 'Chat', 'Ask your companion anything (your own API key)', 'chat'], ['coffee', 'Coffee', 'Keep the PC awake for a while', 'coffee'],
     ['discord', 'Discord', 'Voice activity and mic controls', 'discord'], ['sys', 'System', 'CPU, memory, battery and GPU', 'sys'], ['screen', 'Screen tools', 'Color picker, text OCR and draw on screen', 'apps'], ['voice', 'Voice memo', 'Record a private audio note', 'chat'], ['claude', 'Claude Code', 'See what Claude is doing, approve things from the island', 'claude']].map(([id, name, desc, ik]) => ({ id, name, desc, ik })),
@@ -154,7 +154,7 @@ function openCalendar() {
   calendarWin.loadFile(path.join(__dirname, 'calendar.html'));
 }
 function trayIcon() {
-  const candidates = [APP_ICON, path.join(__dirname, 'build', 'icon.png')];
+  const candidates = [APP_ICON, path.join(__dirname, 'assets', 'icon.png')];
   for (const candidate of candidates) {
     const image = nativeImage.createFromPath(candidate);
     if (!image.isEmpty()) return image.resize({ width: 32, height: 32 });
@@ -230,7 +230,7 @@ else app.whenReady().then(async () => {
   };
   let beatAt = Date.now(), rebuilding = false, lastRebuild = 0, streak = 0;
   const makeWindow = () => {
-    const w = new BrowserWindow({ width: W, height: H, frame: false, transparent: true, resizable: false, focusable: true, skipTaskbar: true,
+    const w = new BrowserWindow({ width: W, height: H, frame: false, transparent: true, backgroundColor: '#00000000', resizable: false, focusable: true, skipTaskbar: true,
       // TOOLWINDOW behavior on Windows: keep the persistent island out of Alt+Tab / taskbar.
       ...(process.platform === 'win32' ? { type: 'toolbar' } : {}),
       alwaysOnTop: true, hasShadow: false, show: false,
@@ -424,8 +424,6 @@ else app.whenReady().then(async () => {
     if (m && spotify.connected() && m.source === 'spotify') {
       const api = await spotify.playing();
       if (api && api.title === m.title) m = { ...api, status: m.status, pos: m.pos, dur: m.dur, src: m.src, source: m.source, sourceId: m.sourceId, artUrl: m.artUrl || api.artUrl };
-    } else if (!m && spotify.connected()) {
-      m = await spotify.playing();
     }
     if (!m) return null;
     if (S.island.lyrics !== false && m.artist && !m.nopos) {
@@ -443,9 +441,7 @@ else app.whenReady().then(async () => {
     const position = Number(seconds);
     if (!Number.isFinite(position)) return false;
     const active = await media.nowPlaying(selectedMediaId);
-    if (active && active.source === 'spotify' && spotify.connected() && await spotify.seek(position)) return true;
-    if (active) return media.seek(position, active.sourceId);
-    return spotify.connected() ? spotify.seek(position) : false;
+    return active ? media.seek(position, active.sourceId) : false;
   });
   ipcMain.handle('media:volume:get', (_, sourceId) => require('./app-volume').get(sourceId));
   ipcMain.handle('media:volume:set', (_, sourceId, value) => require('./app-volume').set(sourceId, value));
@@ -937,9 +933,9 @@ else app.whenReady().then(async () => {
 
   // ---- extra tools: music control (chosen player only), album art, system stats, clipboard history, keep-awake, Claude Code link
   ipcMain.handle('music:ctl', async (_, cmd) => {
+    if (!['play', 'next', 'prev'].includes(cmd)) return false;
     const active = await media.nowPlaying(selectedMediaId);
-    const r = await media.control(cmd, active && active.sourceId);
-    return r || (active && active.source === 'spotify' && spotify.connected() ? spotify.control(cmd) : false);
+    return active ? media.control(cmd, active.sourceId) : false;
   });
   const artCache = new Map();
   ipcMain.handle('art:get', async (_, url) => {

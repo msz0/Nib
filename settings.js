@@ -848,15 +848,15 @@ refresh.onclick=update;controls.append(cryptoInput,stockInput,refresh);root.appe
   },
   music() {
     const st = mk('div', 'rt', '<b>Spotify</b><small id="sps">Checking...</small>'), b = mk('button', 'btn', 'Connect'), msg = mk('div', 'hint');
-    const paint = on => { $('#sps').textContent = on ? 'Connected. Lyrics sync to your exact position.' : 'Not connected. Lyrics still work, but sync is approximate.'; b.textContent = on ? 'Disconnect' : 'Connect'; b.onclick = async () => { if (on) { await nib.spotifyDisconnect(); paint(false); return; } await nib.setSettings({ spotifyId: S.spotifyId }); const r = await nib.spotifyConnect(); msg.className = r.ok ? 'ok' : 'err'; msg.textContent = r.ok ? 'Finish signing in in your browser.' : r.error; }; };
+    const paint = on => { $('#sps').textContent = on ? 'Connected for Spotify lyric timing. Playback controls use Windows media sessions.' : 'Optional: sign in for more precise Spotify lyric timing. Playback controls do not need an account.'; b.textContent = on ? 'Disconnect' : 'Connect'; b.onclick = async () => { if (on) { await nib.spotifyDisconnect(); paint(false); return; } await nib.setSettings({ spotifyId: S.spotifyId }); const r = await nib.spotifyConnect(); msg.className = r.ok ? 'ok' : 'err'; msg.textContent = r.ok ? 'Finish signing in in your browser.' : r.error; }; };
     const top = mk('div', 'r'); top.append(st, b);
     const idRow = row('Client ID', 'From your app at developer.spotify.com/dashboard', txt(() => S.spotifyId, v => S.spotifyId = v, 'paste it here', '300px'));
     const how = mk('div', 'hint', 'How: open developer.spotify.com/dashboard, create an app, and add this Redirect URI: <code>http://127.0.0.1:47821/spotify/callback</code>. Paste the app\'s Client ID above, save, then press Connect. No secret is needed.');
     setTimeout(async () => { const on = await nib.spotifyStatus(); paint(on); nib.onSpotify(paint); }, 0);
-    return [...head('Media', 'One set of controls for Spotify and YouTube'),
+    return [...head('Media', 'Choose an active Windows media session to control.'),
       card([top, idRow]), how, msg,
       card([row('Lyrics timing', 'Nudge if lines come a bit early or late (+ shows them earlier)', rng(-3, 3, .1, () => +S.lyricOffset || 0, v => S.lyricOffset = v, v => (v > 0 ? '+' : '') + v.toFixed(1) + 's'))]),
-      mk('div', 'hint', 'Nib automatically detects active Spotify, Chrome, Edge, or Firefox media sessions through Windows Media Session. Controls follow the currently playing source.')];
+      mk('div', 'hint', 'Nib lists active Windows media sessions, including Spotify and supported browsers. Choose a player in the media panel to direct playback and seek controls to that app. Spotify sign-in is optional and only improves lyric timing.')];
   },
   sounds() {
     const o = S.sounds, ev = [['ask', 'Needs you', 'When Claude wants permission or has a question'], ['done', 'Claude is done', 'When a Claude Code task finishes'], ['focus', 'Focus finished', 'When your focus timer ends'], ['event', 'Calendar event', 'When an event starts']];
