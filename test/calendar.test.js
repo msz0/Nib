@@ -75,6 +75,86 @@ END:VCALENDAR`;
   );
 });
 
+test('Apple events use their calendar wall-clock time in Nib', () => {
+  const ics = `BEGIN:VCALENDAR
+VERSION:2.0
+X-WR-TIMEZONE:America/Los_Angeles
+BEGIN:VTIMEZONE
+TZID:America/New_York
+BEGIN:STANDARD
+DTSTART:19701101T020000
+TZOFFSETFROM:-0400
+TZOFFSETTO:-0500
+TZNAME:EST
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:timed
+DTSTART;TZID=America/New_York:20261227T100000
+DTEND;TZID=America/New_York:20261227T110000
+SUMMARY:Planning
+END:VEVENT
+BEGIN:VEVENT
+UID:utc
+DTSTART:20261227T230000Z
+DTEND:20261228T000000Z
+SUMMARY:Calendar-timezone event
+END:VEVENT
+BEGIN:VEVENT
+UID:all-day
+DTSTART;VALUE=DATE:20261227
+DTEND;VALUE=DATE:20261228
+SUMMARY:Holiday
+END:VEVENT
+END:VCALENDAR`;
+  const parsed = __test.parseCalendar(ics);
+  const dayStart = new Date(2026, 11, 27).getTime();
+  const events = __test.eventsBetween(parsed, dayStart, new Date(2026, 11, 28).getTime());
+  assert.deepEqual(events.map(event => [event.title, event.t, event.allDay]), [
+    ['Holiday', dayStart, true],
+    ['Planning', new Date(2026, 11, 27, 10).getTime(), false],
+    ['Calendar-timezone event', new Date(2026, 11, 27, 15).getTime(), false]
+  ]);
+  assert.equal(events[1].end, new Date(2026, 11, 27, 11).getTime());
+  assert.equal(events[2].end, new Date(2026, 11, 27, 16).getTime());
+});
+
+test('recurring Apple events retain their original date and time', () => {
+  const ics = `BEGIN:VCALENDAR
+VERSION:2.0
+BEGIN:VTIMEZONE
+TZID:America/New_York
+BEGIN:STANDARD
+DTSTART:19701101T020000
+TZOFFSETFROM:-0400
+TZOFFSETTO:-0500
+TZNAME:EST
+RRULE:FREQ=YEARLY;BYMONTH=11;BYDAY=1SU
+END:STANDARD
+END:VTIMEZONE
+BEGIN:VEVENT
+UID:weekly-class
+DTSTART;TZID=America/New_York:20261206T100000
+DTEND;TZID=America/New_York:20261206T110000
+RRULE:FREQ=WEEKLY;COUNT=4
+SUMMARY:Class
+END:VEVENT
+END:VCALENDAR`;
+  const parsed = __test.parseCalendar(ics);
+  const events = __test.eventsBetween(
+    parsed,
+    new Date(2026, 11, 1).getTime(),
+    new Date(2027, 0, 1).getTime()
+  );
+  assert.deepEqual(events.map(event => [new Date(event.t).getDay(), new Date(event.t).getHours()]), [
+    [0, 10],
+    [0, 10],
+    [0, 10],
+    [0, 10]
+  ]);
+});
+
 test('calendar snapshots distinguish additions and edits without notifying deletions', () => {
   const before = new Map([
     ['same', { title: 'Planning', signature: 'old' }],

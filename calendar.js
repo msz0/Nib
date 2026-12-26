@@ -116,14 +116,44 @@ function eventSnapshot(component) {
   return events;
 }
 
+function localDateTime(year, month, day, hour, minute, second, millisecond = 0) {
+  const date = new Date(0);
+  date.setFullYear(year, month - 1, day);
+  date.setHours(hour, minute, second, millisecond);
+  return date.getTime();
+}
+
+function localCalendarTime(time, calendarTimezone) {
+  if (!time) return NaN;
+  if (!time.isDate && time.zone.tzid === 'UTC') {
+    const instant = time.toJSDate();
+    if (!calendarTimezone) return instant.getTime();
+    const parts = new Intl.DateTimeFormat('en-US-u-nu-latn', {
+      timeZone: calendarTimezone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23'
+    }).formatToParts(instant);
+    const part = type => Number(parts.find(item => item.type === type).value);
+    return localDateTime(part('year'), part('month'), part('day'), part('hour'), part('minute'), part('second'), time.millisecond || 0);
+  }
+  // Keep Apple wall-clock times aligned with Nib instead of shifting by the feed timezone.
+  return localDateTime(time.year, time.month, time.day, time.hour, time.minute, time.second, time.millisecond || 0);
+}
+
 function eventsBetween(component, rangeStart, rangeEnd, max = 5000) {
   const out = [];
+  const calendarTimezone = component.getFirstPropertyValue('x-wr-timezone');
   for (const item of component.getAllSubcomponents('vevent')) {
     const event = new ICAL.Event(item);
     const add = (startDate, finishDate) => {
       if (!startDate || !finishDate) return;
-      const begins = startDate.toJSDate().getTime();
-      const ends = finishDate.toJSDate().getTime();
+      const begins = localCalendarTime(startDate, calendarTimezone);
+      const ends = localCalendarTime(finishDate, calendarTimezone);
       if (ends > rangeStart && begins < rangeEnd) out.push({
         id: `${event.uid}-${begins}`,
         t: begins,
@@ -133,11 +163,12 @@ function eventsBetween(component, rangeStart, rangeEnd, max = 5000) {
       });
     };
     if (event.isRecurring()) {
-      const iterator = event.iterator(ICAL.Time.fromJSDate(new Date(rangeStart)));
+      const iterator = event.iterator();
       let occurrence, count = 0;
       while ((occurrence = iterator.next()) && count++ < 4000) {
-        const start = occurrence.toJSDate().getTime();
+        const start = localCalendarTime(occurrence, calendarTimezone);
         if (start >= rangeEnd) break;
+        if (start < rangeStart) continue;
         const details = event.getOccurrenceDetails(occurrence);
         add(details.startDate, details.endDate);
       }
@@ -265,5 +296,5 @@ module.exports = {
   upcoming: getUpcoming,
   range: getRange,
   status,
-  __test: { normalizePublicUrl, upcoming, eventsBetween, compareSnapshots }
+  __test: { normalizePublicUrl, upcoming, eventsBetween, compareSnapshots, parseCalendar }
 };
