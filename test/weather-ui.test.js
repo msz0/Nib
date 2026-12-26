@@ -26,13 +26,11 @@ test('island transparency affects its surface without fading content or themed e
   assert.doesNotMatch(html, /\[data-theme="(?:light|custom|night)"\] #clip\{background:/);
 });
 
-test('resting island measures its content and clamps to the available viewport', () => {
-  const layout = html.slice(html.indexOf('function layout()'), html.indexOf('let overlayHeightLimit'));
-  assert.match(layout, /slotTextWidth\(L, left\)/);
-  assert.match(layout, /window\.innerWidth - 24/);
-  assert.match(layout, /visibleChipWidth/);
-  assert.match(html, /window\.addEventListener\('resize', \(\) => \{ if \(!wasOpen\) layout\(\); \}\)/);
-  assert.match(html, /\.slot\{min-width:0;overflow:hidden;text-overflow:ellipsis/);
+test('notch corner edges follow the same surface colors as the island', () => {
+  assert.match(html, /#island::before,#island::after\{[^}]*linear-gradient\(180deg,var\(--surface-bg\).*var\(--surface-tint\)/);
+  assert.match(html, /#island::before\{[^}]*mask:radial-gradient\(circle at 0 100%,transparent 11\.4px,#000 12px\)/);
+  assert.match(html, /#island::after\{[^}]*mask:radial-gradient\(circle at 100% 100%,transparent 11\.4px,#000 12px\)/);
+  assert.match(html, /#island\.open::before,#island\.open::after,#island\.mus::before,#island\.mus::after\{background:var\(--surface-bg\)\}/);
 });
 
 test('cherry blossoms remain visible on custom colors and at folded size', () => {

@@ -15,9 +15,10 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 /* notch */
 #island{--bg:rgb(0 0 0);--tint:var(--bg);--surface-opacity:100%;--surface-bg:color-mix(in srgb,var(--bg) var(--surface-opacity),transparent);--surface-tint:color-mix(in srgb,var(--tint) var(--surface-opacity),transparent);--e:cubic-bezier(.2,1.1,.3,1);zoom:var(--z);position:absolute;top:0;left:50%;width:100px;height:28px;margin-left:-50px;
   transition:--surface-opacity .25s ease,--bg .5s ease,--tint .6s ease,width .5s var(--e),height .5s var(--e),margin-left .5s var(--e),top .4s ease}
-#island::before,#island::after{content:'';position:absolute;top:-1px;width:12px;height:13px;pointer-events:none}
-#island::before{right:100%;background:radial-gradient(circle at 0 100%,transparent 11.4px,var(--surface-bg) 12px)}
-#island::after{left:100%;background:radial-gradient(circle at 100% 100%,transparent 11.4px,var(--surface-bg) 12px)}
+#island::before,#island::after{content:'';position:absolute;top:-1px;width:12px;height:13px;pointer-events:none;background:linear-gradient(180deg,var(--surface-bg) 0,var(--surface-bg) 32%,var(--surface-tint) 100%);background-size:100% 28px;background-repeat:no-repeat}
+#island::before{right:100%;-webkit-mask:radial-gradient(circle at 0 100%,transparent 11.4px,#000 12px);mask:radial-gradient(circle at 0 100%,transparent 11.4px,#000 12px)}
+#island::after{left:100%;-webkit-mask:radial-gradient(circle at 100% 100%,transparent 11.4px,#000 12px);mask:radial-gradient(circle at 100% 100%,transparent 11.4px,#000 12px)}
+#island.open::before,#island.open::after,#island.mus::before,#island.mus::after{background:var(--surface-bg)}
 #island.float{top:10px}#island.float::before,#island.float::after{display:none}
 #island.up{top:auto;bottom:10px}#island.up::before,#island.up::after{display:none}
 #island:not(.moving):not(.locked) #rest,#island:not(.moving):not(.locked) #hdr{cursor:grab}#island.moving,#island.moving *{cursor:grabbing!important}
@@ -72,14 +73,14 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 #island.open{width:420px;margin-left:-210px}.open #clip{border-radius:0 0 28px 28px}.float.open #clip{border-radius:28px}
 #island.app{--tint:color-mix(in srgb,var(--app) 36%,#000)}
 /* resting pill */
-#rest{display:flex;align-items:center;justify-content:center;gap:9px;height:100%;min-width:0;padding:0 12px;white-space:nowrap;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
-#voiceChip{display:none;align-items:center;flex:none;min-width:0;height:20px;overflow:hidden;pointer-events:none}
+#rest{display:flex;align-items:center;justify-content:center;gap:9px;height:100%;padding:0 12px;white-space:nowrap;font-size:11.5px;font-weight:600;font-variant-numeric:tabular-nums}
+#voiceChip{display:none;align-items:center;flex:none;height:20px;pointer-events:none}
 #voiceChip img{width:20px;height:20px;flex:none;margin-left:-6px;border:1.5px solid var(--bg);border-radius:50%;object-fit:cover}
 #voiceChip img:first-child{margin-left:0}
 #voiceChip img.speaking{outline:1.5px solid #747fff;outline-offset:0}
 #island.voice-chip #voiceChip{display:flex}
 #full,.open #rest{display:none}.open #full{display:block}
-.slot{min-width:0;overflow:hidden;text-overflow:ellipsis;color:#fff;transition:color .4s}#L{text-align:right}#R{text-align:left}
+.slot{overflow:hidden;text-overflow:ellipsis;color:#fff;transition:color .4s}#L{text-align:right}#R{text-align:left}
 #mini{flex:none;cursor:pointer;animation:fin .4s ease both}#island.noeyes #mini{display:none}
 @keyframes fin{from{opacity:0}}
 #mus{display:none;align-items:center;gap:10px;width:100%}.mus #mus{display:flex}.mus #mini,.mus .slot{display:none}
@@ -761,13 +762,6 @@ function paintSeasonEffects(season, mode) {
 }
 
 // ---------- layout / render
-const slotMeasureCanvas = document.createElement('canvas');
-const slotMeasureContext = slotMeasureCanvas.getContext('2d');
-const slotTextWidth = (text, element) => {
-  if (!text || !slotMeasureContext) return 0;
-  slotMeasureContext.font = getComputedStyle(element).font;
-  return slotMeasureContext.measureText(text).width;
-};
 function layout() {
   const I = S.island, o = !gameMode && ((I.open === 'click' ? pinned : hover) || dragging || state === 'ask' || typing());
   if (o !== wasOpen) { wasOpen = o; if (!o) { tab = 'home'; pinned=false; flushNotes(); menuOff(); if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); nib.focusable(false); } paintPin(); }
@@ -778,24 +772,14 @@ function layout() {
   if (o && tab !== 'home') isl.style.setProperty('--app', appColor(tab));
   if (!o && !mus) {
     const L = state === 'idle' ? (slotText(I.left)) : '', eyeQuote = state === 'idle' && !focusEnd && S.marketDashboard?.showNearEyes && I.left !== 'market' && I.right !== 'market' ? marketEyeQuote() : '', R = state === 'idle' ? (focusEnd ? mmss(focusEnd - Date.now()) : eyeQuote || slotText(I.right)) : stTitle.slice(0, 16);
-    const left = $('#L'), right = $('#R'), mini = $('#mini'), chip = $('#voiceChip'), rest = $('#rest');
-    left.textContent = L; right.textContent = R; right.style.color = focusEnd && state === 'idle' ? focusCol() : '';
-    left.title = I.left === 'market' ? 'Favorite market price' : I.left === 'dayProgress' ? `${dayElapsedPercent()}% of today's local day has elapsed` : '';
-    right.title = eyeQuote || I.right === 'market' ? 'Favorite market price' : I.right === 'dayProgress' ? `${dayElapsedPercent()}% of today's local day has elapsed` : '';
-    left.style.width = 'auto'; right.style.width = 'auto'; chip.style.width = '';
-    const leftWidth = slotTextWidth(L, left), rightWidth = slotTextWidth(R, right);
-    const eyeWidth = mini.offsetWidth, chipWidth = showDiscordChip ? chip.scrollWidth : 0;
-    const restStyle = getComputedStyle(rest), padding = parseFloat(restStyle.paddingLeft) + parseFloat(restStyle.paddingRight);
-    const gap = parseFloat(restStyle.columnGap) || 0, visibleItems = 2 + (eyeWidth ? 1 : 0) + (showDiscordChip ? 1 : 0);
-    const gaps = gap * Math.max(0, visibleItems - 1), zoom = parseFloat(getComputedStyle(isl).zoom) || 1;
-    const maxWidth = Math.max(1, (window.innerWidth - 24) / zoom);
-    const width = Math.min(maxWidth, Math.max(Math.min(92, maxWidth), padding + gaps + leftWidth + rightWidth + eyeWidth + chipWidth));
-    const visibleChipWidth = Math.min(chipWidth, Math.max(0, width - padding - gaps - eyeWidth));
-    if (showDiscordChip) chip.style.width = visibleChipWidth + 'px';
-    const textSpace = Math.max(0, width - padding - gaps - eyeWidth - visibleChipWidth);
-    const textWidth = leftWidth + rightWidth, textScale = textWidth ? Math.min(1, textSpace / textWidth) : 1;
-    left.style.width = (L ? leftWidth * textScale : 0) + 'px'; right.style.width = (R ? rightWidth * textScale : 0) + 'px';
-    isl.style.width = width + 'px'; isl.style.marginLeft = -width / 2 + 'px';
+    $('#L').textContent = L; $('#R').textContent = R; $('#R').style.color = focusEnd && state === 'idle' ? focusCol() : '';
+    $('#L').title = I.left === 'market' ? 'Favorite market price' : I.left === 'dayProgress' ? `${dayElapsedPercent()}% of today's local day has elapsed` : '';
+    $('#R').title = eyeQuote || I.right === 'market' ? 'Favorite market price' : I.right === 'dayProgress' ? `${dayElapsedPercent()}% of today's local day has elapsed` : '';
+    const sw = Math.max(L.length, state === 'idle' ? R.length : 0) * 7.4;
+    const chipWidth = showDiscordChip ? $('#voiceChip').offsetWidth + 9 : 0;
+    const w = Math.max(92, 24 + (I.eyes === false ? 0 : 42) + (L || R ? 2 * 9 : 0) + (state === 'idle' ? 2 * sw : (R ? 9 + R.length * 7.4 : 0)) + chipWidth);
+    $('#L').style.width = state === 'idle' && (L || R) ? sw + 'px' : '0'; $('#R').style.width = state === 'idle' && (L || R) ? sw + 'px' : '';
+    isl.style.width = w + 'px'; isl.style.marginLeft = -w / 2 + 'px';
   } else { isl.style.width = ''; isl.style.marginLeft = ''; }
   if (o) fit(); else { isl.style.height = ''; pin.style.maxHeight = ''; pin.style.overflow = ''; requestOverlayHeight(400); }
   // Report the real island rectangle so the main process can recover hit-testing
@@ -806,7 +790,6 @@ function layout() {
     layout.lastHit=nextHit; nib.setHitbox(nextHit);
   }
 }
-window.addEventListener('resize', () => { if (!wasOpen) layout(); });
 let overlayHeightLimit = 400, requestedOverlayHeight = 400, discordNaturalHeight = 0;
 function requestOverlayHeight(height) {
   const next = Math.max(400, Math.ceil(height));
