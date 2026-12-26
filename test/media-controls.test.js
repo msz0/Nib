@@ -22,12 +22,19 @@ test('playback and seek commands target the selected Windows media session only'
   assert.doesNotMatch(spotify, /user-modify-playback-state|async function control|async function seek/);
 });
 
-test('native seek slider previews input and sends the selected position', () => {
+test('native seek slider previews and seeks continuously while dragging', () => {
   const drag = island.slice(island.indexOf("isl.addEventListener('pointerdown'"), island.indexOf("isl.addEventListener('pointermove'"));
+  const seekInput = island.slice(island.indexOf("pin.addEventListener('input'"), island.indexOf("pin.addEventListener('focusout'"));
+  const seekCommit = island.slice(island.indexOf('function seekMediaToInput'), island.indexOf("document.addEventListener('pointercancel'"));
   assert.match(island, /<input class="bar" id="mediaProgress" type="range"/);
-  assert.match(island, /e\.target\.id === 'mediaProgress'\) \{ mediaScrubbing = true; paintMediaProgress/);
+  assert.match(island, /e\.target\.id === 'mediaProgress'\) \{[\s\S]*mediaScrubbing = true;[\s\S]*paintMediaProgress/);
   assert.match(island, /e\.target\.id === 'mediaProgress'\) seekMediaToInput\(e\.target\)/);
   assert.match(island, /nib\.mediaSeek\(seconds\)/);
+  assert.match(seekInput, /queueMediaSeek\(seconds\)/);
+  assert.match(seekCommit, /queueMediaSeek\(seconds, true\)/);
+  assert.match(seekCommit, /if \(mediaSeekInFlight\) return;\s*if \(immediate\)/);
+  assert.match(seekCommit, /setTimeout\(flushMediaSeek, 50\)/);
+  assert.match(island, /!mediaScrubbing && !mediaSeekInFlight && pendingMediaSeek === null/);
   assert.doesNotMatch(island, /mediaSeekFromPointer/);
   assert.match(drag, /closest\('button,input,textarea,select,a,summary,#menuBox,\[data-a\],#mediaProgress'\)/);
 });

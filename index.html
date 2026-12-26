@@ -624,7 +624,7 @@ const tier = m => TIERS.find(t => m <= t[0]);
 let S = { widgets: [], apps: [], custom: [], zones: [], ...DEF }, CAT = { apps: [], widgets: [], icons: { fill: {}, stroke: {} } };
 let state = 'idle', look = 'idle', pend = 0, stTitle = '', stSub = '', tab = 'home', hover = false, pinned = false, dragging = false, wasOpen = false, gameMode = false;
 let snd = true, t0 = 0, idleT, leaveT, ctx, focusEnd = 0, fSel = 25, focusMin = 25, cx = 0, cy = 0, lastMove = performance.now(), dizzyUntil = 0;
-let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaSelectionRevision = 0, mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, lastAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaVolumePending = false, pendingAppVolume = null, pendingAppVolumeSource = '', appVolumeTimer = 0, appVolumeRevision = 0, mediaScrubbing = false, evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
+let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaSelectionRevision = 0, mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, lastAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaVolumePending = false, pendingAppVolume = null, pendingAppVolumeSource = '', appVolumeTimer = 0, appVolumeRevision = 0, mediaScrubbing = false, mediaSeekInFlight = false, pendingMediaSeek = null, pendingMediaSeekSource = '', mediaSeekTimer = 0, mediaSeekRevision = 0, failedMediaSeekSource = '', evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
 let voiceRecorder = null, voiceParts = [], voiceStream = null;
 let discordState = { connected: false, authorized: false, connecting: false, error: '', channel: null, users: [], voiceSettings: { mute: false, deaf: false } };
 let memoAudio = null, memoPlaying = '', currentOutput = 'default';
@@ -1250,7 +1250,7 @@ function paintMus() {
 window.addEventListener('resize', () => { if (isl.classList.contains('mus')) paintMus(); });
 setInterval(() => {
   const i = lyrIdx(); if (i !== lastIdx) { paintLyr(); paintMus(); }
-  if (tab === 'music' && wasOpen && np && !mediaScrubbing) paintMediaProgress(npPos());
+  if (tab === 'music' && wasOpen && np && !mediaScrubbing && !mediaSeekInFlight && pendingMediaSeek === null) paintMediaProgress(npPos());
 }, 250);
 
 // ---------- data
@@ -1376,7 +1376,12 @@ pin.addEventListener('input', e => {
     updateAppVolumeDisplay(value);
     queueAppVolumeLevel(value);
   }
-  if (e.target.id === 'mediaProgress') { mediaScrubbing = true; paintMediaProgress(Number(e.target.value)); }
+  if (e.target.id === 'mediaProgress') {
+    const seconds = Number(e.target.value);
+    mediaScrubbing = true;
+    paintMediaProgress(seconds);
+    queueMediaSeek(seconds);
+  }
 });
 pin.addEventListener('focusout', e => { if (['inp', 'ntxt'].includes(e.target.id)) nib.focusable(false); });
 
@@ -1644,6 +1649,7 @@ let pollBusy = 0; const pollNP2 = async () => {
   try {
     const next = await nib.np();
     if (revision !== mediaSelectionRevision) return;
+    if (np?.sourceId !== next?.sourceId) resetMediaSeekQueue();
     np = next; npAt = performance.now(); applyMediaBrandColor();
     if (np?.artUrl) loadArt(np.artUrl); else { art = ''; artUrl = ''; clearMediaArtwork(); applyMediaBrandColor(); }
     refreshMediaPlayers(); paintNP(); paintMus(); refreshMediaVolume(); layout();
@@ -1670,14 +1676,59 @@ function seekMediaToInput(bar) {
   const seconds = Number(bar.value);
   if (!np?.sourceId || !np.dur || !Number.isFinite(seconds)) { mediaScrubbing = false; return; }
   mediaScrubbing = false;
-  np.pos = seconds; npAt = performance.now();
-  bar.title = 'Seeking…';
-  nib.mediaSeek(seconds).then(ok => {
-    bar.title = ok ? 'Seek' : 'Seeking is unavailable for this player';
-    if (!ok) pollNP2();
-  }).catch(error => {
-    bar.title = 'Seek failed: ' + error.message;
+  queueMediaSeek(seconds, true);
+}
+function resetMediaSeekQueue() {
+  clearTimeout(mediaSeekTimer); mediaSeekTimer = 0;
+  pendingMediaSeek = null; pendingMediaSeekSource = ''; failedMediaSeekSource = '';
+  mediaSeekRevision++; mediaScrubbing = false;
+}
+function queueMediaSeek(seconds, immediate = false) {
+  const source = np?.sourceId, duration = np?.dur || 0, target = Number(seconds);
+  if (!source || !duration || !Number.isFinite(target) || (failedMediaSeekSource === source && !immediate)) return;
+  if (immediate && failedMediaSeekSource === source) failedMediaSeekSource = '';
+  const position = Math.max(0, Math.min(duration, target));
+  np.pos = position; npAt = performance.now();
+  pendingMediaSeek = position; pendingMediaSeekSource = source;
+  const bar = $('#mediaProgress');
+  if (bar) bar.title = 'Seeking…';
+  if (mediaSeekInFlight) return;
+  if (immediate) {
+    clearTimeout(mediaSeekTimer);
+    mediaSeekTimer = setTimeout(flushMediaSeek, 0);
+  } else if (!mediaSeekTimer) mediaSeekTimer = setTimeout(flushMediaSeek, 0);
+}
+function flushMediaSeek() {
+  mediaSeekTimer = 0;
+  if (mediaSeekInFlight || pendingMediaSeek === null) return;
+  const source = pendingMediaSeekSource, seconds = pendingMediaSeek;
+  pendingMediaSeek = null; pendingMediaSeekSource = '';
+  if (!source || source !== np?.sourceId) return;
+  const revision = ++mediaSeekRevision;
+  mediaSeekInFlight = true;
+  Promise.resolve().then(() => nib.mediaSeek(seconds)).then(ok => {
+    if (revision !== mediaSeekRevision || source !== np?.sourceId) return;
+    if (ok) {
+      const bar = $('#mediaProgress');
+      if (pendingMediaSeek === null && bar) bar.title = 'Seek';
+      return;
+    }
+    failedMediaSeekSource = source;
+    pendingMediaSeek = null; pendingMediaSeekSource = '';
+    const bar = $('#mediaProgress');
+    if (bar) bar.title = 'Seeking is unavailable for this player';
     pollNP2();
+  }).catch(error => {
+    if (revision !== mediaSeekRevision || source !== np?.sourceId) return;
+    failedMediaSeekSource = source;
+    pendingMediaSeek = null; pendingMediaSeekSource = '';
+    const bar = $('#mediaProgress');
+    if (bar) bar.title = 'Seek failed: ' + error.message;
+    pollNP2();
+  }).finally(() => {
+    mediaSeekInFlight = false;
+    if (pendingMediaSeek !== null && pendingMediaSeekSource === np?.sourceId)
+      mediaSeekTimer = setTimeout(flushMediaSeek, 50);
   });
 }
 document.addEventListener('pointercancel', e => {
@@ -1688,6 +1739,7 @@ document.addEventListener('pointercancel', e => {
 document.addEventListener('click', e => {
   const playerChoice = e.target.closest('[data-media-player]');
   if (playerChoice) {
+    resetMediaSeekQueue();
     const previous = selectedMediaId;
     const next = playerChoice.dataset.mediaPlayer || '';
     const picker = playerChoice.closest('.media-player-picker');
@@ -1721,6 +1773,7 @@ document.addEventListener('click', e => {
       await pollNP2();
     }).catch(error => {
       if (revision !== mediaSelectionRevision) return;
+      resetMediaSeekQueue();
       selectedMediaId = previous;
       np = previousNowPlaying; art = previousArt; artUrl = previousArtUrl;
       applyMediaBrandColor(); paintNP(); paintMus(); layout();
