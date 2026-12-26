@@ -16,11 +16,28 @@ test('all season choices visibly style the island even without a weather scene',
   assert.match(html, /isl\.dataset\.weather = 'snow'/);
 });
 
-test('island theme colors use one shared surface for the body and curved edges', () => {
-  assert.match(html, /\[data-theme="light"\] #clip\{background:linear-gradient\(180deg,var\(--bg\),var\(--tint\)\)\}/);
-  assert.match(html, /#island\{[^}]*opacity:var\(--a\)/);
+test('island transparency affects its surface without fading content or themed edges', () => {
+  assert.match(html, /--surface-bg:color-mix\(in srgb,var\(--bg\) var\(--surface-opacity\),transparent\)/);
+  assert.match(html, /--surface-tint:color-mix\(in srgb,var\(--tint\) var\(--surface-opacity\),transparent\)/);
+  assert.match(html, /background:linear-gradient\(180deg,var\(--surface-bg\) 0,var\(--surface-bg\) 32%,var\(--surface-tint\) 100%\)/);
+  assert.match(html, /100 - clamp\(\+S\.island\.alpha \|\| 0, 0, 80\)/);
+  assert.doesNotMatch(html, /#island\{[^}]*opacity:var\(--a\)/);
   assert.match(html, /\[data-theme="night"\] #island\{--bg:rgb\(7 11 17\);--tint:rgb\(5 8 13\)/);
-  assert.doesNotMatch(html, /\[data-theme="night"\] #clip\{opacity:/);
+  assert.doesNotMatch(html, /\[data-theme="(?:light|custom|night)"\] #clip\{background:/);
+});
+
+test('cherry blossoms remain visible on custom colors and at folded size', () => {
+  assert.match(html, /#island\[data-blossoms="on"\] #weather-sky\{opacity:\.52\}/);
+  assert.match(html, /\.season-particle\.blossom\{[^}]*drop-shadow\(0 1px 1px #24101ddd\) drop-shadow\(0 0 2px #fff9\)/);
+  assert.match(html, /kind === 'blossom' \? 9 : 7/);
+});
+
+test('custom home tiles fade their fills while keeping contrast-aware text bold', () => {
+  assert.match(html, /color-mix\(in srgb,color-mix\(in srgb,var\(--notch-fg\) 10%,var\(--notch-color\) 90%\) var\(--surface-opacity\),transparent\)/);
+  assert.match(html, /\[data-theme="custom"\] #pin\.nib-home \.tt,\[data-theme="custom"\] #pin\.nib-home \.tb small\{color:var\(--notch-fg\);opacity:1\}/);
+  assert.match(html, /\[data-theme="custom"\] #pin\.nib-home \.tt\{font-weight:700\}/);
+  assert.match(html, /\[data-theme="custom"\] #pin\.nib-home \.tb small\{font-weight:550\}/);
+  assert.match(html, /root\.style\.setProperty\('--notch-fg',notchLight\?'#152033':'#ffffff'\)/);
 });
 
 test('live weather exposes detailed conditions, air quality, and forecasts on the island', () => {
@@ -53,7 +70,7 @@ test('weather is an Apps widget and its home tile follows the chosen widget orde
 });
 
 test('Settings uses the Nib icon at the top and no longer shows Support under General', () => {
-  assert.match(settings, /src="build\/icon\.png"/);
+  assert.match(settings, /src="assets\/icon\.png"/);
   assert.match(settingsHtml, /img-src 'self' data:/);
   assert.doesNotMatch(settings, /supportAccountPanel|Nib support account/);
 });

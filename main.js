@@ -21,7 +21,7 @@ const { registerMarketIpc } = require('./market-ipc');
 const { addOrRemoveFavorite, cleanMarketDashboard, mergeMarketData } = require('./market-dashboard');
 const { createMarketMonitor } = require('./market-alerts');
 const { createDiscordRpc } = require('./discord-rpc');
-const W = 520, H = 400, APP_ICON = path.join(__dirname, 'build', 'icon.ico');
+const W = 520, H = 400, APP_ICON = path.join(__dirname, 'assets', 'icon.ico');
 const GATE = new Set(['Bash', 'Write', 'Edit', 'MultiEdit', 'NotebookEdit']);
 const CATALOG = {
   widgets: [['music', 'Media controls', 'Control Spotify or YouTube from one place', 'spotify'], ['focus', 'Focus timer', 'A timer for focused work, in the island', 'focus'], ['notes', 'Notes', 'A quick notepad, always at hand', 'notepad'],

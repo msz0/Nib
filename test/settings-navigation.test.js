@@ -43,9 +43,10 @@ test('dashboard scroll containers keep stable native scrolling without visible s
 });
 
 test('tray and Settings window use the Nib application icon', () => {
-  assert.match(main, /const W = 520, H = 400, APP_ICON = path\.join\(__dirname, 'build', 'icon\.ico'\)/);
+  assert.match(main, /const W = 520, H = 400, APP_ICON = path\.join\(__dirname, 'assets', 'icon\.ico'\)/);
   assert.match(main, /title: 'Settings', icon: APP_ICON/);
   assert.match(main, /new Tray\(nativeImage\.createFromPath\(APP_ICON\)\)/);
+  assert.match(settings, /src="assets\/icon\.png"/);
   assert.doesNotMatch(main, /catIcon/);
 });
 
