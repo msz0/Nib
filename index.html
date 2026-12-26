@@ -190,7 +190,12 @@ button.pri{background:#eceef3;color:#000}button.pri:hover{background:#fff}
 .mrow{display:flex;gap:12px;align-items:center}.mrow img,.mrow .noart{width:52px;height:52px;border-radius:10px;object-fit:cover;flex:none;background:rgba(255,255,255,.08);display:grid;place-items:center}
 .mt{font-size:15px;font-weight:700}.lyr{margin:10px 0 6px;min-height:66px;line-height:1.4}.lyr div{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;transition:all .3s}
 #l0,#l2{font-size:12.5px;color:rgba(255,255,255,.4)}#l1{font-size:15px;font-weight:700;margin:2px 0}
-.prog{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}.bar{position:relative;flex:1;height:8px;border-radius:4px;background:rgba(255,255,255,.18);overflow:hidden;cursor:pointer;touch-action:none}.bar i{display:block;height:100%;background:var(--media-accent,#fff);width:0;transition:width .18s linear}
+.prog{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--dim);font-variant-numeric:tabular-nums}
+.bar{-webkit-appearance:none;appearance:none;flex:1;min-width:0;height:12px;margin:0;padding:0;border:0;border-radius:6px;background:linear-gradient(90deg,var(--media-accent,#fff) 0,var(--media-accent,#fff) var(--progress,0%),rgba(255,255,255,.18) var(--progress,0%),rgba(255,255,255,.18) 100%);cursor:pointer;touch-action:pan-y}
+.bar::-webkit-slider-runnable-track{height:8px;border-radius:4px;background:transparent}
+.bar::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;margin-top:-2px;border:2px solid var(--media-accent,#fff);border-radius:50%;background:#fff;box-shadow:0 1px 5px #0008}
+.bar:focus-visible{outline:2px solid var(--media-accent,#9bb0ff);outline-offset:3px}
+.bar:disabled{opacity:.45;cursor:not-allowed}
 .ctl{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:8px}.ctl button{background:transparent;width:38px;height:34px;padding:0;display:grid;place-items:center}.ctl .big{width:44px;height:44px;border-radius:22px;background:#fff;color:#000}
 .volume{display:flex;align-items:center;gap:7px;color:var(--dim);font-size:12px}.volume input{width:128px;margin:0;accent-color:var(--media-accent,#fff)}
 #clog{height:80px;overflow:auto;user-select:text;font-size:13px;line-height:1.45;margin-bottom:8px}
@@ -612,7 +617,7 @@ const tier = m => TIERS.find(t => m <= t[0]);
 let S = { widgets: [], apps: [], custom: [], zones: [], ...DEF }, CAT = { apps: [], widgets: [], icons: { fill: {}, stroke: {} } };
 let state = 'idle', look = 'idle', pend = 0, stTitle = '', stSub = '', tab = 'home', hover = false, pinned = false, dragging = false, wasOpen = false, gameMode = false;
 let snd = true, t0 = 0, idleT, leaveT, ctx, focusEnd = 0, fSel = 25, focusMin = 25, cx = 0, cy = 0, lastMove = performance.now(), dizzyUntil = 0;
-let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaSelectionRevision = 0, mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaScrubbing = false, mediaSeekBar = null, evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
+let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaSelectionRevision = 0, mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaScrubbing = false, evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
 let voiceRecorder = null, voiceParts = [], voiceStream = null;
 let discordState = { connected: false, authorized: false, connecting: false, error: '', channel: null, users: [], voiceSettings: { mute: false, deaf: false } };
 let memoAudio = null, memoPlaying = '', currentOutput = 'default';
@@ -1078,7 +1083,7 @@ const TPL = {
       <input id="appVolume" class="media-volume-range" type="range" min="0" max="100" step="1" value="${mediaAppVolume}" ${mediaVolumeAvailable ? '' : 'disabled'} aria-label="Selected app volume" aria-valuetext="${mediaAppVolume} percent">
       <span class="media-volume-value" id="appVolumeValue">${mediaAppVolume}%</span><span class="media-volume-status" id="appVolumeStatus" role="status" aria-live="polite">${esc(mediaVolumeMessage)}</span>
     </label></div>
-    <div class="prog"><span id="pt">0:00</span><div class="bar" id="mediaProgress" title="Seek" role="slider" tabindex="0" aria-label="Playback position" aria-valuemin="0" aria-valuemax="${np?.dur || 0}" aria-valuenow="${Math.round(npPos())}"><i id="pf"></i></div><span id="pr">0:00</span></div>
+    <div class="prog"><span id="pt">0:00</span><input class="bar" id="mediaProgress" type="range" min="0" max="${np?.dur || 0}" step="0.1" value="${np?.dur ? Math.min(npPos(), np.dur) : 0}" style="--progress:${np?.dur ? Math.min(100, npPos() / np.dur * 100) : 0}%" title="Seek" aria-label="Playback position" aria-valuetext="${tm(npPos())} of ${tm(np?.dur || 0)}" ${np?.sourceId && np?.dur ? '' : 'disabled'}><span id="pr">0:00</span></div>
     <div class="ctl"><button data-a="mctl" data-k="prev" ${np?.sourceId ? '' : 'disabled'}>${ico('prev', 20)}</button><button class="big" data-a="mctl" data-k="play" id="pp" ${np?.sourceId ? '' : 'disabled'}>${ico('play', 20)}</button><button data-a="mctl" data-k="next" ${np?.sourceId ? '' : 'disabled'}>${ico('next', 20)}</button></div>
     `,
   screen: () => `<div class="muted" style="margin-bottom:10px">Choose a screen tool</div><div class="row"><button class="s pri" data-a="screenTool" data-k="color">Pick HEX</button><button class="s" data-a="screenTool" data-k="ocr">Text OCR</button><button class="s" data-a="screenTool" data-k="draw">Draw</button></div>`,
@@ -1234,7 +1239,7 @@ function paintMus() {
 window.addEventListener('resize', () => { if (isl.classList.contains('mus')) paintMus(); });
 setInterval(() => {
   const i = lyrIdx(); if (i !== lastIdx) { paintLyr(); paintMus(); }
-  if (tab === 'music' && wasOpen && np && !mediaScrubbing) { const p = npPos(), d = np.dur || 0; if ($('#pf')) { $('#pf').style.width = d ? Math.min(100, p / d * 100) + '%' : '0'; $('#pt').textContent = tm(p); $('#pr').textContent = d ? '-' + tm(d - p) : ''; } }
+  if (tab === 'music' && wasOpen && np && !mediaScrubbing) paintMediaProgress(npPos());
 }, 250);
 
 // ---------- data
@@ -1356,6 +1361,7 @@ pin.addEventListener('input', e => {
   if (e.target.id === 'ntxt') { notes[nIdx].text = e.target.value; paintTabs(); clearTimeout(saveT); saveT = setTimeout(saveNotes, 400); }
   if (e.target.id === 'frng') setSel(+e.target.value);
   if (e.target.id === 'appVolume') updateAppVolumeDisplay(Number(e.target.value));
+  if (e.target.id === 'mediaProgress') { mediaScrubbing = true; paintMediaProgress(Number(e.target.value)); }
 });
 pin.addEventListener('focusout', e => { if (['inp', 'ntxt'].includes(e.target.id)) nib.focusable(false); });
 
@@ -1542,6 +1548,7 @@ let pollBusy = 0; const pollNP2 = async () => {
   } finally { pollBusy--; }
 };
 document.addEventListener('change', e => {
+  if (e.target.id === 'mediaProgress') seekMediaToInput(e.target);
   if(e.target.id==='vmInput'){localStorage.setItem('nib:mic',e.target.value);voiceMsg('New recordings will use '+e.target.selectedOptions[0]?.text+'.');}
   if(e.target.id==='vmOutput'){localStorage.setItem('nib:output',e.target.value);voiceMsg('Memo playback will use '+e.target.selectedOptions[0]?.text+'.');}
   if(e.target.id==='appVolume') {
@@ -1558,41 +1565,35 @@ document.addEventListener('change', e => {
     });
   }
 });
-function mediaSeekFromPointer(e) {
-  if (!mediaSeekBar || !np?.dur) return null;
-  const rect = mediaSeekBar.getBoundingClientRect(), ratio = Math.max(0, Math.min(1, (e.clientX - rect.left) / rect.width));
-  const seconds = ratio * np.dur, fill = $('#pf');
-  if (fill) fill.style.width = ratio * 100 + '%';
-  if ($('#pt')) $('#pt').textContent = tm(seconds);
-  if ($('#pr')) $('#pr').textContent = '-' + tm(np.dur - seconds);
-  mediaSeekBar.setAttribute('aria-valuenow', String(Math.round(seconds)));
-  return seconds;
+function paintMediaProgress(seconds) {
+  const bar = $('#mediaProgress'), duration = np?.dur || 0;
+  if (!bar) return;
+  const position = Math.max(0, Math.min(duration, Number(seconds) || 0));
+  bar.max = String(duration);
+  bar.value = String(position);
+  bar.style.setProperty('--progress', (duration ? position / duration * 100 : 0) + '%');
+  bar.setAttribute('aria-valuetext', tm(position) + ' of ' + tm(duration));
+  $('#pt').textContent = tm(position);
+  $('#pr').textContent = duration ? '-' + tm(duration - position) : '';
 }
-document.addEventListener('pointerdown', e => {
-  const bar = e.target.closest('#mediaProgress'); if (!bar || !np?.dur) return;
-  mediaScrubbing = true; mediaSeekBar = bar;
-  if (bar.setPointerCapture) bar.setPointerCapture(e.pointerId);
-  e.preventDefault(); mediaSeekFromPointer(e);
-});
-document.addEventListener('pointermove', e => { if (mediaScrubbing) mediaSeekFromPointer(e); });
-document.addEventListener('pointerup', e => {
-  if (!mediaScrubbing) return;
-  const bar = mediaSeekBar, seconds = mediaSeekFromPointer(e);
-  mediaScrubbing = false; mediaSeekBar = null;
-  if (seconds === null) return;
+function seekMediaToInput(bar) {
+  const seconds = Number(bar.value);
+  if (!np?.sourceId || !np.dur || !Number.isFinite(seconds)) { mediaScrubbing = false; return; }
+  mediaScrubbing = false;
   np.pos = seconds; npAt = performance.now();
-  if (bar) bar.title = 'Seeking…';
+  bar.title = 'Seeking…';
   nib.mediaSeek(seconds).then(ok => {
-    if (bar) bar.title = ok ? 'Seek' : 'Seeking is unavailable for this player';
+    bar.title = ok ? 'Seek' : 'Seeking is unavailable for this player';
     if (!ok) pollNP2();
   }).catch(error => {
-    if (bar) bar.title = 'Seek failed: ' + error.message;
+    bar.title = 'Seek failed: ' + error.message;
     pollNP2();
   });
-});
-document.addEventListener('pointercancel', () => {
-  if (!mediaScrubbing) return;
-  mediaScrubbing = false; mediaSeekBar = null; paintNP();
+}
+document.addEventListener('pointercancel', e => {
+  if (!e.target.closest?.('#mediaProgress') || !mediaScrubbing) return;
+  mediaScrubbing = false;
+  paintMediaProgress(npPos());
 });
 document.addEventListener('click', e => {
   const playerChoice = e.target.closest('[data-media-player]');

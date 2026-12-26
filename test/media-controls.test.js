@@ -19,10 +19,14 @@ test('playback and seek commands target the selected Windows media session only'
   assert.doesNotMatch(spotify, /user-modify-playback-state|async function control|async function seek/);
 });
 
-test('scrubbing the progress bar does not start dragging the island', () => {
+test('native seek slider previews input and sends the selected position', () => {
   const drag = island.slice(island.indexOf("isl.addEventListener('pointerdown'"), island.indexOf("isl.addEventListener('pointermove'"));
+  assert.match(island, /<input class="bar" id="mediaProgress" type="range"/);
+  assert.match(island, /e\.target\.id === 'mediaProgress'\) \{ mediaScrubbing = true; paintMediaProgress/);
+  assert.match(island, /e\.target\.id === 'mediaProgress'\) seekMediaToInput\(e\.target\)/);
+  assert.match(island, /nib\.mediaSeek\(seconds\)/);
+  assert.doesNotMatch(island, /mediaSeekFromPointer/);
   assert.match(drag, /closest\('button,input,textarea,select,a,#menuBox,\[data-a\],#mediaProgress'\)/);
-  assert.match(island, /document\.addEventListener\('pointerup', e => \{[\s\S]*?nib\.mediaSeek\(seconds\)/);
 });
 
 test('switching media players updates immediately and ignores stale poll results', () => {
