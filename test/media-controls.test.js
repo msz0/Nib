@@ -39,7 +39,9 @@ test('switching media players updates immediately and ignores stale poll results
   assert.match(island, /if \(revision !== mediaSelectionRevision\) return/);
 });
 
-test('per-app volume reveals inline on hover and the icon toggles mute', () => {
+test('per-app volume updates during input and the icon toggles mute', () => {
+  const volumeInput = island.slice(island.indexOf("pin.addEventListener('input'"), island.indexOf("pin.addEventListener('focusout'"));
+  const volumeCommit = island.slice(island.indexOf("document.addEventListener('change'"), island.indexOf('function paintMediaProgress'));
   const polling = island.slice(island.indexOf('async function pollNP()'), island.indexOf('let calT;'));
   assert.match(island, /class="media-volume-widget"/);
   assert.match(island, /media-volume-widget:hover input\[type=range\]\.media-volume-range/);
@@ -50,8 +52,12 @@ test('per-app volume reveals inline on hover and the icon toggles mute', () => {
   assert.match(island, /media-volume-widget\{position:absolute;top:50%;right:0/);
   assert.match(island, /flex-direction:row-reverse/);
   assert.match(island, /id="appVolumeToggle" data-a="appVolumeToggle"/);
-  assert.match(island, /const next = mediaAppVolume > 0 \? 0 : Math\.max\(1, lastAppVolume \|\| 50\)/);
+  assert.match(island, /const next = current > 0 \? 0 : Math\.max\(1, lastAppVolume \|\| 50\)/);
   assert.match(island, /nib\.mediaVolumeSet\(source, next \/ 100\)/);
+  assert.match(volumeInput, /queueAppVolumeLevel\(value\)/);
+  assert.match(volumeCommit, /queueAppVolumeLevel\(Number\(e\.target\.value\), true\)/);
+  assert.match(island, /slider\.disabled = !mediaVolumeAvailable;/);
+  assert.match(island, /if \(mediaVolumePending\) return;\s*if \(immediate\)/);
   assert.match(island, /trigger\.innerHTML = mediaVolumeIcon\(percent\)/);
   assert.match(island, /closest\('button,input,textarea,select,a,summary,#menuBox/);
   assert.doesNotMatch(island, /title="App volume \(not system volume\)"/);

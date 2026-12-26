@@ -624,7 +624,7 @@ const tier = m => TIERS.find(t => m <= t[0]);
 let S = { widgets: [], apps: [], custom: [], zones: [], ...DEF }, CAT = { apps: [], widgets: [], icons: { fill: {}, stroke: {} } };
 let state = 'idle', look = 'idle', pend = 0, stTitle = '', stSub = '', tab = 'home', hover = false, pinned = false, dragging = false, wasOpen = false, gameMode = false;
 let snd = true, t0 = 0, idleT, leaveT, ctx, focusEnd = 0, fSel = 25, focusMin = 25, cx = 0, cy = 0, lastMove = performance.now(), dizzyUntil = 0;
-let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaSelectionRevision = 0, mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, lastAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaVolumePending = false, appVolumeRevision = 0, mediaScrubbing = false, evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
+let np = null, npAt = 0, art = '', artUrl = '', mediaPlayers = [], selectedMediaId = '', mediaSelectionRevision = 0, mediaPlayersAt = 0, mediaPlayersLoading = false, mediaAppVolume = 50, lastAppVolume = 50, mediaVolumeTarget = '', mediaVolumeMessage = 'Reading app volume…', mediaVolumeAvailable = false, mediaVolumePending = false, pendingAppVolume = null, pendingAppVolumeSource = '', appVolumeTimer = 0, appVolumeRevision = 0, mediaScrubbing = false, evs = [], alerted = new Set(), notes = [], nIdx = 0, clips = [], coffee = { on: false, until: 0 }, cl = { connected: false, gate: true }, sys = { cpu: 0, ram: 0 }, bat = null;
 let voiceRecorder = null, voiceParts = [], voiceStream = null;
 let discordState = { connected: false, authorized: false, connecting: false, error: '', channel: null, users: [], voiceSettings: { mute: false, deaf: false } };
 let memoAudio = null, memoPlaying = '', currentOutput = 'default';
@@ -1371,7 +1371,11 @@ pin.addEventListener('keydown', async e => {
 pin.addEventListener('input', e => {
   if (e.target.id === 'ntxt') { notes[nIdx].text = e.target.value; paintTabs(); clearTimeout(saveT); saveT = setTimeout(saveNotes, 400); }
   if (e.target.id === 'frng') setSel(+e.target.value);
-  if (e.target.id === 'appVolume') updateAppVolumeDisplay(Number(e.target.value));
+  if (e.target.id === 'appVolume') {
+    const value = Number(e.target.value);
+    updateAppVolumeDisplay(value);
+    queueAppVolumeLevel(value);
+  }
   if (e.target.id === 'mediaProgress') { mediaScrubbing = true; paintMediaProgress(Number(e.target.value)); }
 });
 pin.addEventListener('focusout', e => { if (['inp', 'ntxt'].includes(e.target.id)) nib.focusable(false); });
@@ -1522,7 +1526,7 @@ const ACT = {
 function updateAppVolumeDisplay(value) {
   const percent = Math.round(value);
   const slider = $('#appVolume'), trigger = $('#appVolumeToggle');
-  if (slider) { slider.setAttribute('aria-valuetext', percent + ' percent'); slider.disabled = !mediaVolumeAvailable || mediaVolumePending; }
+  if (slider) { slider.setAttribute('aria-valuetext', percent + ' percent'); slider.disabled = !mediaVolumeAvailable; }
   if (trigger) {
     const muted = percent <= 0;
     trigger.disabled = !mediaVolumeAvailable || mediaVolumePending;
@@ -1558,10 +1562,14 @@ async function setAppVolumeLevel(value, source = np?.sourceId) {
       mediaVolumeAvailable = true;
       mediaAppVolume = Math.round(result.volume * 100);
       if (mediaAppVolume > 0) lastAppVolume = mediaAppVolume;
-      if (slider) slider.value = String(mediaAppVolume);
-      updateAppVolumeDisplay(mediaAppVolume);
+      if (pendingAppVolume === null) {
+        if (slider) slider.value = String(mediaAppVolume);
+        updateAppVolumeDisplay(mediaAppVolume);
+      } else updateAppVolumeDisplay(pendingAppVolume);
       setAppVolumeMessage(mediaAppVolume === 0 ? 'Muted for this app' : 'Changes this app only');
     } else {
+      mediaVolumeAvailable = false;
+      pendingAppVolume = null; pendingAppVolumeSource = '';
       mediaAppVolume = previous; lastAppVolume = previousRestore;
       if (slider) slider.value = String(previous);
       updateAppVolumeDisplay(previous);
@@ -1570,25 +1578,50 @@ async function setAppVolumeLevel(value, source = np?.sourceId) {
   } catch (error) {
     if (revision !== appVolumeRevision || source !== np?.sourceId) return;
     mediaAppVolume = previous; lastAppVolume = previousRestore;
-    if (slider) slider.value = String(previous);
-    updateAppVolumeDisplay(previous);
+    if (pendingAppVolume === null && slider) slider.value = String(previous);
+    updateAppVolumeDisplay(pendingAppVolume === null ? previous : pendingAppVolume);
     setAppVolumeMessage('Could not change app volume: ' + error.message);
   } finally {
     if (revision === appVolumeRevision) {
       mediaVolumePending = false;
-      updateAppVolumeDisplay(mediaAppVolume);
+      const queued = pendingAppVolume;
+      updateAppVolumeDisplay(queued === null ? mediaAppVolume : queued);
+      if (queued !== null && pendingAppVolumeSource === np?.sourceId) appVolumeTimer = setTimeout(flushAppVolumeLevel, 50);
     }
   }
 }
+function flushAppVolumeLevel() {
+  appVolumeTimer = 0;
+  if (mediaVolumePending || pendingAppVolume === null) return;
+  const source = pendingAppVolumeSource, next = pendingAppVolume;
+  pendingAppVolume = null; pendingAppVolumeSource = '';
+  if (!mediaVolumeAvailable || !source || source !== np?.sourceId || next === mediaAppVolume) return;
+  setAppVolumeLevel(next, source);
+}
+function queueAppVolumeLevel(value, immediate = false) {
+  const source = np?.sourceId, next = Math.round(Number(value));
+  if (!source || !mediaVolumeAvailable || !Number.isFinite(next)) return;
+  pendingAppVolume = Math.max(0, Math.min(100, next));
+  pendingAppVolumeSource = source;
+  if (mediaVolumePending) return;
+  if (immediate) {
+    clearTimeout(appVolumeTimer);
+    appVolumeTimer = setTimeout(flushAppVolumeLevel, 0);
+  } else if (!appVolumeTimer) appVolumeTimer = setTimeout(flushAppVolumeLevel, 0);
+}
 async function toggleAppVolume() {
   if (!np?.sourceId || !mediaVolumeAvailable || mediaVolumePending) return;
-  const next = mediaAppVolume > 0 ? 0 : Math.max(1, lastAppVolume || 50);
+  clearTimeout(appVolumeTimer); appVolumeTimer = 0;
+  const current = pendingAppVolume === null ? mediaAppVolume : pendingAppVolume;
+  pendingAppVolume = null; pendingAppVolumeSource = '';
+  const next = current > 0 ? 0 : Math.max(1, lastAppVolume || 50);
   await setAppVolumeLevel(next, np.sourceId);
 }
 async function refreshMediaVolume() {
   const source = np?.sourceId;
   if (!source || source === mediaVolumeTarget) return;
   mediaVolumeTarget = source;
+  clearTimeout(appVolumeTimer); appVolumeTimer = 0; pendingAppVolume = null; pendingAppVolumeSource = '';
   appVolumeRevision++; mediaVolumePending = false; lastAppVolume = 50;
   mediaVolumeAvailable = false;
   updateAppVolumeDisplay(mediaAppVolume);
@@ -1620,9 +1653,7 @@ document.addEventListener('change', e => {
   if (e.target.id === 'mediaProgress') seekMediaToInput(e.target);
   if(e.target.id==='vmInput'){localStorage.setItem('nib:mic',e.target.value);voiceMsg('New recordings will use '+e.target.selectedOptions[0]?.text+'.');}
   if(e.target.id==='vmOutput'){localStorage.setItem('nib:output',e.target.value);voiceMsg('Memo playback will use '+e.target.selectedOptions[0]?.text+'.');}
-  if(e.target.id==='appVolume') {
-    setAppVolumeLevel(Number(e.target.value));
-  }
+  if(e.target.id==='appVolume') queueAppVolumeLevel(Number(e.target.value), true);
 });
 function paintMediaProgress(seconds) {
   const bar = $('#mediaProgress'), duration = np?.dur || 0;
