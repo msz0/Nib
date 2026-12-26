@@ -29,7 +29,7 @@ test('native seek slider previews input and sends the selected position', () => 
   assert.match(island, /e\.target\.id === 'mediaProgress'\) seekMediaToInput\(e\.target\)/);
   assert.match(island, /nib\.mediaSeek\(seconds\)/);
   assert.doesNotMatch(island, /mediaSeekFromPointer/);
-  assert.match(drag, /closest\('button,input,textarea,select,a,#menuBox,\[data-a\],#mediaProgress'\)/);
+  assert.match(drag, /closest\('button,input,textarea,select,a,summary,#menuBox,\[data-a\],#mediaProgress'\)/);
 });
 
 test('switching media players updates immediately and ignores stale poll results', () => {
@@ -39,14 +39,17 @@ test('switching media players updates immediately and ignores stale poll results
   assert.match(island, /if \(revision !== mediaSelectionRevision\) return/);
 });
 
-test('per-app volume is a compact horizontal slider under the track details', () => {
+test('per-app volume uses a responsive icon with an accessible vertical slider popover', () => {
   const polling = island.slice(island.indexOf('async function pollNP()'), island.indexOf('let calT;'));
-  assert.match(island, /class="media-volume-control"/);
+  assert.match(island, /class="media-volume-widget"/);
+  assert.match(island, /media-volume-widget:hover \.media-volume-popover/);
+  assert.match(island, /media-volume-widget:focus-within \.media-volume-popover/);
+  assert.match(island, /media-volume-widget\[open\] \.media-volume-popover/);
   assert.match(island, /id="appVolume" class="media-volume-range" type="range"/);
-  assert.match(island, /media-volume-control input\[type=range\]\.media-volume-range/);
-  assert.match(island, /style="--volume:\$\{mediaAppVolume\}%"/);
-  assert.match(island, /slider\.style\.setProperty\('--volume', percent \+ '%'\)/);
-  assert.doesNotMatch(island, /writing-mode:vertical-lr;direction:rtl/);
+  assert.match(island, /media-volume-popover input\[type=range\]\.media-volume-range/);
+  assert.match(island, /writing-mode:vertical-lr;direction:rtl/);
+  assert.match(island, /trigger\.innerHTML = mediaVolumeIcon\(\)/);
+  assert.match(island, /closest\('button,input,textarea,select,a,summary,#menuBox/);
   assert.doesNotMatch(island, /title="App volume \(not system volume\)"/);
   assert.match(polling, /refreshMediaVolume\(\)/);
 });
